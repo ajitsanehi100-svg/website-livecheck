@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "ZTSA Live Website Access Auditor",
+  "version": "2.0.0",
+  "description": "Category-based live website access audit with CSV/TXT import and result notifications.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "scripting",
+    "notifications",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "action": {
+    "default_title": "Open ZTSA Live Access Auditor"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

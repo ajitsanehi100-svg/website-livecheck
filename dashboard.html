@@ -1,0 +1,110 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZTSA Live Website Access Auditor</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#172b4d;background:#f3f6fa}
+*{box-sizing:border-box}body{margin:0}header{background:#17365d;color:white;padding:20px 26px}
+header h1{margin:0 0 5px;font-size:23px}header p{margin:0;color:#dbeafe}
+main{max-width:1500px;margin:18px auto;padding:0 18px 35px}
+.panel{background:white;border:1px solid #dce3ec;border-radius:10px;padding:15px;margin-bottom:15px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
+button,select,input,textarea{font:inherit}button{border:0;border-radius:7px;padding:9px 13px;background:#175cd3;color:white;cursor:pointer}
+button.secondary{background:#e8eef6;color:#17365d;border:1px solid #cbd5e1}
+button.danger{background:#b42318}button:disabled{opacity:.5;cursor:not-allowed}
+select,input[type=text],input[type=url]{padding:8px;border:1px solid #cbd5e1;border-radius:6px}
+textarea{width:100%;min-height:85px;border:1px solid #cbd5e1;border-radius:7px;padding:9px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-top:12px}
+.metric{background:#f8fafc;border:1px solid #e5eaf0;border-radius:8px;padding:10px}
+.metric strong{display:block;font-size:22px}.metric span{font-size:12px;color:#667085}
+table{width:100%;border-collapse:collapse}th,td{padding:9px 8px;border-bottom:1px solid #e7ebf0;text-align:left;font-size:13px}
+th{position:sticky;top:0;background:#f8fafc;z-index:1}.tablewrap{overflow:auto;max-height:580px;border:1px solid #e3e8ef;border-radius:8px}
+.badge{font-weight:bold;border-radius:5px;padding:4px 7px;display:inline-block;white-space:nowrap}
+.allowed{color:#067647;background:#ecfdf3}.blocked{color:#b42318;background:#fef3f2}.unknown{color:#b54708;background:#fffaeb}.pending{color:#475467;background:#f2f4f7}
+small,.muted{color:#667085}.statusline{font-size:13px;padding:8px 0}
+a{color:#175cd3;text-decoration:none}.notice{background:#fffaeb;border-left:4px solid #f79009;padding:10px 12px;border-radius:5px;color:#7a2e0e}
+#keyGate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,25,47,.96)}
+#keyCard{width:min(420px,100%);background:#fff;border-radius:14px;padding:26px;box-shadow:0 18px 55px rgba(0,0,0,.35);text-align:center}
+#keyCard h2{margin:0 0 8px;color:#17365d}#keyCard p{color:#667085;font-size:14px}
+#accessKey{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;margin:10px 0}
+#keyError{min-height:20px;color:#b42318;font-size:13px}
+@media(max-width:700px){header h1{font-size:19px}th{position:static}}
+</style></head>
+<body>
+<div id="keyGate" role="dialog" aria-modal="true" aria-labelledby="keyTitle"
+     style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,25,47,.97)">
+  <div id="keyCard" style="width:min(420px,100%);background:#fff;border-radius:14px;padding:26px;box-shadow:0 18px 55px rgba(0,0,0,.35);text-align:center">
+    <h2 id="keyTitle">ZTSA Website Access Auditor</h2>
+    <p>Enter the authorized access key to open this security audit tool.</p>
+    <input id="accessKey" type="password" placeholder="Enter access key" autocomplete="off"
+           style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;margin:10px 0" />
+    <button id="unlockBtn" type="button"
+            style="display:block;width:100%;padding:12px;border:0;border-radius:7px;cursor:pointer">
+      Unlock Auditor
+    </button>
+    <div id="keyError" role="alert" aria-live="assertive"
+         style="display:block;min-height:20px;color:#b42318;font-size:13px;margin-top:10px"></div>
+    <small>Developed by Ajit Pal</small>
+  </div>
+</div>
+<header><h1>ZTSA Live Website Access Auditor</h1><p>Category-based website testing, bulk URL import, live result notifications and CSV reporting · one tab closes automatically after 1 minute</p></header>
+<main id="appMain" hidden>
+<section class="panel">
+<div class="notice"><b>Automatic tab handling:</b> Each website opens in a background tab, is inspected when loaded, then closes after the selected 0–60 seconds (default 10 seconds). At 0 seconds, it closes immediately after capturing the result. The next website opens after the current tab closes. <b>Important:</b> This checks loaded page text for recognizable block-page messages. ACCESS ALLOWED means content loaded without a detected block phrase; BLOCKED means a configured block phrase was detected. It is not a direct Trend Micro policy-log verdict. Add your organization's exact block-page wording to improve detection.</div>
+<div class="grid" id="metrics"></div>
+<div class="statusline" id="runStatus">Loading inventory…</div>
+<div class="controls">
+<label for="tabDuration"><b>Tab open duration:</b>
+<select id="tabDuration"></select></label>
+<button id="testAll">Live test all URLs</button>
+<button id="testSelected">Live test selected</button>
+<button id="testCategory">Live test current category</button>
+<button class="danger" id="stop">Stop test</button>
+<button class="secondary" id="reset">Reset results</button>
+<button class="secondary" id="export">Export results CSV</button>
+</div>
+</section>
+<section class="panel">
+<h3 style="margin:0 0 10px">Import URLs / add website</h3>
+<div class="controls">
+<label>Import CSV/TXT <input type="file" id="fileImport" accept=".csv,.txt,.tsv"></label>
+<label>Category for imported URLs <select id="importCategory"></select></label>
+</div>
+<p class="muted">CSV columns supported: URL/Domain, Name, Category. TXT: one URL or domain per line. Duplicate URLs are skipped.</p>
+<div class="controls">
+<input id="newName" type="text" placeholder="Website name">
+<input id="newUrl" type="url" placeholder="https://example.com" style="min-width:280px">
+<select id="newCategory"></select>
+<button id="addUrl">Add URL</button>
+</div>
+<p class="muted" id="importStatus"></p>
+</section>
+<section class="panel">
+<h3 style="margin:0 0 10px">URL-wise selection and live testing</h3>
+<p class="muted">Paste one or more exact URLs/domains below to test only those websites. You can also tick individual URL checkboxes in the results table and click “Live test selected”.</p>
+<textarea id="specificUrls" placeholder="https://chat.openai.com&#10;https://mail.google.com&#10;https://dropbox.com"></textarea>
+<div class="controls" style="margin-top:9px">
+<button id="testSpecific">Live test entered URLs</button>
+<button class="secondary" id="selectByUrl">Select matching inventory URLs</button>
+</div>
+<p class="muted" id="specificStatus"></p>
+</section>
+<section class="panel">
+<h3 style="margin:0 0 10px">Filter and select websites</h3>
+<div class="controls">
+<input id="search" type="text" placeholder="Search URL, name or category" style="min-width:250px">
+<select id="categoryFilter"><option value="">All categories</option></select>
+<select id="statusFilter"><option value="">All results</option><option>NOT TESTED</option><option>ACCESS ALLOWED</option><option>BLOCKED</option><option>UNCONFIRMED</option></select>
+<button class="secondary" id="selectVisible">Select visible</button>
+<button class="secondary" id="clearSelection">Clear selection</button>
+</div>
+<p class="muted">Categories include AI tools, Email, Online file sharing, Ads and tracking, Developer/code hosting, Social/communication, Storage/cloud, and sample suspicious/test domains. Import your own threat-intelligence URL list for current suspicious indicators.</p>
+</section>
+<section class="panel">
+<div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="checkAll"></th><th>#</th><th>Website</th><th>Category</th><th>URL</th><th>Live result</th><th>Details / timestamp</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<section class="panel muted" style="text-align:right">Developed by Ajit Pal</section>
+</main>
+<script src="auth.js"></script>
+
+<script src="dashboard.js"></script>
+</body></html>

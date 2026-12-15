@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>URL Troubleshooting · ZTSA Auditor</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#172b4d;background:#f3f6fa}*{box-sizing:border-box}
+body{margin:0}header{background:#17365d;color:white;padding:20px max(18px,calc((100% - 1250px)/2))}
+header h1{margin:0 0 6px;font-size:23px}header p{margin:0;color:#dbeafe}
+main{max-width:1250px;margin:20px auto;padding:0 18px 36px}.panel{background:#fff;border:1px solid #dce3ec;border-radius:10px;padding:16px;margin:14px 0}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}input{flex:1;min-width:240px;padding:12px;border:1px solid #cbd5e1;border-radius:7px;font:inherit}
+button{border:0;border-radius:7px;padding:11px 16px;background:#175cd3;color:#fff;font:inherit;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+button.secondary{background:#e8eef6;color:#17365d;border:1px solid #cbd5e1}
+.notice{background:#fffaeb;border-left:4px solid #f79009;padding:12px;border-radius:5px;line-height:1.5;color:#7a2e0e}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.result{border:1px solid #e2e8f0;border-radius:8px;padding:12px;min-height:90px;background:#fbfcfe}
+.result b{display:block;margin-bottom:7px}.muted{color:#667085;font-size:12px}.ok{color:#067647}.bad{color:#b42318}.warn{color:#b54708}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101828;color:#d0d5dd;padding:13px;border-radius:8px;max-height:360px;overflow:auto;font:12px/1.55 Consolas,monospace}
+a{color:#175cd3;text-decoration:none}
+h2{font-size:17px;margin:0 0 12px}.actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){header h1{font-size:19px}}
+</style>
+</head>
+<body>
+<header><h1>URL Troubleshooting</h1><p>DNS, HTTP reachability, browser timing, TLS observations and diagnostic evidence</p></header>
+<main>
+<section class="panel">
+<div class="notice"><b>Scope:</b> This cloud-only test can check HTTP reachability from the diagnostic service and browser-visible timing. Browser JavaScript cannot read another tab's DevTools console/network log or inspect certificate chains. Those require a locally approved Chrome CDP helper. Results below clearly distinguish measured data from unavailable browser details.</div>
+</section>
+<section class="panel">
+<h2>Test a URL</h2>
+<div class="row"><input id="target" type="url" placeholder="https://example.com" autocomplete="url"><button id="run">Run diagnostics</button><button id="open" class="secondary">Open new tab</button></div>
+<p class="muted" id="status" aria-live="polite">Ready. Enter an HTTP or HTTPS URL.</p>
+</section>
+<section class="panel">
+<h2>Diagnostic results</h2>
+<div class="grid" id="results">
+<div class="result"><b>Backend HTTP check</b><span class="muted">Not run</span></div>
+<div class="result"><b>Browser fetch</b><span class="muted">Not run</span></div>
+<div class="result"><b>Browser timing</b><span class="muted">Not run</span></div>
+<div class="result"><b>TLS certificate</b><span class="muted">Not available in browser-only mode</span></div>
+<div class="result"><b>DNS / TCP</b><span class="muted">Requires approved diagnostic backend</span></div>
+<div class="result"><b>Console / DevTools traffic</b><span class="muted">Requires local Chrome CDP helper</span></div>
+</div>
+</section>
+<section class="panel">
+<div class="row" style="justify-content:space-between"><h2 style="margin:0">Live diagnostic log</h2><div class="actions"><button class="secondary" id="copy">Copy logs</button><button class="secondary" id="download">Download JSON</button></div></div>
+<pre id="logs" aria-live="polite">Waiting for test…</pre>
+</section>
+<section class="panel"><h2>Technical limitations</h2>
+<p class="muted">A successful HTTP response does not prove that a corporate proxy or ZTSA policy allowed the connection. HTTP failures caused by CORS are not proof that the target is unreachable. The backend test originates from the cloud service, not the user's corporate network. Certificate verification must be performed by the backend TLS probe or local diagnostic helper.</p>
+<p><a href="dashboard.html">Return to existing auditor dashboard</a> · <a href="index.html">Return to inventory page</a></p>
+</section>
+</main>
+<script src="troubleshoot.js"></script>
+</body></html>

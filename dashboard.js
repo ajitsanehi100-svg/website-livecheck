@@ -78,6 +78,17 @@ $("fileImport").onchange=async e=>{
  if(!normalized.length){$("importStatus").textContent="No valid URLs found. Check your file format and URL/domain column.";return}
  await addImported(normalized);e.target.value="";
 };
+const troubleshootInput=$("troubleshootUrl");
+if(troubleshootInput){
+ $("openTroubleshoot").onclick=()=>{
+  const raw=troubleshootInput.value.trim();
+  if(!raw){alert("Enter an HTTP/HTTPS URL first.");return;}
+  let url;
+  try{url=new URL(/^https?:\/\//i.test(raw)?raw:"https://"+raw);if(!["http:","https:"].includes(url.protocol))throw new Error();}
+  catch(e){alert("Enter a valid HTTP/HTTPS URL.");return;}
+  window.open("troubleshoot.html?url="+encodeURIComponent(url.href),"_blank","noopener");
+ };
+}
 $("addUrl").onclick=async()=>{
  const url=normalizeUrl($("newUrl").value);if(!url){$("importStatus").textContent="Enter a valid HTTP/HTTPS URL or domain.";return}
  await addImported([{id:Date.now()+"",name:$("newName").value.trim()||hostOf(url),category:$("newCategory").value,url,status:"NOT TESTED",detail:"Manually added; not tested yet",timestamp:""}]);

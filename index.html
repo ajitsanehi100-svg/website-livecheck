@@ -1,5 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZTSA Live Website Access Auditor</title><link rel="stylesheet" href="style.css"></head><body>
-<header><div><h1>ZTSA Live Website Access Auditor</h1><p>Website access review · Inventory, manual verification and CSV reporting</p></div><a class="download" href="ZTSA_Chrome_Extension.zip" download>Download Chrome Extension</a></header><main>
+<header><div><h1>ZTSA Live Website Access Auditor</h1><p>Website access review · Inventory, manual verification and CSV reporting</p></div><a class="download" href="/download.html">Get Chrome Extension</a></header><main>
+<section class="panel" id="chromeExtensionPanel">
+<h2>Chrome browser extension</h2>
+<p id="extensionStatus" class="muted" role="status">Checking Chrome extension connection…</p>
+<div class="toolbar">
+<a class="download" href="/download.html">Download / Install Chrome Extension</a>
+<button id="extensionRunAll" type="button" disabled>Live test all URLs in Chrome</button>
+<button id="extensionRunSelected" type="button" disabled>Live test selected in Chrome</button>
+<button id="extensionStop" class="secondary" type="button" disabled>Stop browser test</button>
+</div>
+<p class="muted" id="extensionProgress">Install the extension, then refresh this page. Browser testing will be enabled automatically when Chrome detects it.</p>
+</section>
 <div class="notice"><b>Web edition limitation:</b> A hosted website cannot read another website's page text or inspect your organization's ZTSA decision because of browser same-origin security. Use <b>Open next URL</b>, inspect the opened tab, then record the outcome here. For automatic background-tab inspection and auto-close, install the Chrome Extension edition.</div>
 <section class="panel"><div class="metrics" id="metrics"></div><button id="openNext">Open next untested URL</button> <button class="secondary" id="reset">Reset results</button> <button class="secondary" id="export">Export CSV</button><p id="progress" class="muted">Ready</p></section>
 <section class="panel"><h2>Import or add websites</h2><div class="toolbar"><label>Import CSV/TXT <input type="file" id="fileImport" accept=".csv,.txt,.tsv"></label><input id="newName" placeholder="Website name"><input id="newUrl" placeholder="https://example.com"><select id="newCategory"></select><button id="add">Add URL</button></div><p class="muted">CSV columns: URL/Domain, optional Name and Category. TXT: one URL per line. Inventory is stored in this browser only.</p><div id="importStatus" class="muted"></div></section>

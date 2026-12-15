@@ -1,7 +1,9 @@
 (() => {
  "use strict";
  const $ = id => document.getElementById(id);
- const records = [];\n const initial = new URLSearchParams(location.search).get("url");\n if (initial) { try { $("target").value = new URL(initial).href; } catch (_) {} }
+ const records = [];
+ const initial = new URLSearchParams(location.search).get("url");
+ if (initial) { try { $("target").value = new URL(initial).href; } catch (_) {} }
  let busy = false;
  function stamp(){return new Date().toISOString()}
  function log(level,message,data){

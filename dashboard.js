@@ -84,7 +84,7 @@ if(troubleshootInput){
   const raw=troubleshootInput.value.trim();
   if(!raw){alert("Enter an HTTP/HTTPS URL first.");return;}
   let url;
-  try{url=new URL(/^https?:\\/\\//i.test(raw)?raw:"https://"+raw);if(!["http:","https:"].includes(url.protocol))throw new Error();}
+  try{url=new URL(/^https?:\/\//i.test(raw)?raw:"https://"+raw);if(!["http:","https:"].includes(url.protocol))throw new Error();}
   catch(e){alert("Enter a valid HTTP/HTTPS URL.");return;}
   window.open("troubleshoot.html?url="+encodeURIComponent(url.href),"_blank","noopener");
  };

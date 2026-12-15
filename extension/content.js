@@ -17,7 +17,7 @@
         source:"ZTSA_EXTENSION",
         type:"COMMAND_RESULT",
         requestId:data.requestId,
-        ok:!runtimeError && !!response?.ok,
+        ok:!runtimeError && response?.ok !== false,
         error:runtimeError?.message || response?.error || "",
         ...(response && typeof response === "object" ? response : {})
       }, SITE_ORIGIN);

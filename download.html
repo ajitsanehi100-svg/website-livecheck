@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17365d">
+<title>Download AISecure Chrome Extension</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#172b4d;background:#f3f6fa}*{box-sizing:border-box}body{margin:0}
+header{background:#17365d;color:#fff;padding:20px max(18px,calc((100% - 960px)/2))}
+header a{color:#fff;text-decoration:none;font-weight:700}main{max-width:960px;margin:24px auto;padding:0 18px 40px}
+.panel{background:#fff;border:1px solid #dce3ec;border-radius:12px;padding:22px;margin:14px 0}
+h1{margin:0 0 8px;font-size:30px}h2{font-size:19px;margin:0 0 10px}p,li{line-height:1.6;color:#475467}
+.download{display:inline-block;background:#087a53;color:#fff;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:700;margin:10px 0}
+.steps{padding-left:22px}.steps li{margin:9px 0}code{background:#f2f4f7;padding:3px 5px;border-radius:4px}
+.note{background:#fffaeb;border-left:4px solid #e5a000;padding:12px;border-radius:6px;color:#7a4b00}
+#downloadStatus{font-size:13px;color:#667085}.tag{display:inline-block;background:#eaf2ff;padding:4px 9px;border-radius:20px;font-size:12px;margin:3px}
+</style></head>
+<body>
+<header><a href="/">AISecure</a> / Chrome Extension</header>
+<main>
+<section class="panel">
+<span class="tag">Chrome · Manifest V3</span><span class="tag">Version 2.1.0</span>
+<h1>AISecure ZTSA Live Website Access Auditor</h1>
+<p>Install the Chrome extension to run website checks in background tabs, recognize configured web-filter block-page text, and save results in the browser dashboard.</p>
+<a class="download" id="downloadZip" href="https://github.com/ajitsanehi100-svg/website-livecheck/releases/latest/download/AISecure-ZTSA-Chrome-Extension.zip">Download Chrome Extension (ZIP)</a>
+<p id="downloadStatus">Official extension-only ZIP published from this repository's GitHub release.</p>
+</section>
+<section class="panel">
+<h2>Install in Google Chrome</h2>
+<ol class="steps">
+<li>Click <b>Download Chrome Extension (ZIP)</b>.</li>
+<li>Open your Downloads folder and extract <code>AISecure-ZTSA-Chrome-Extension.zip</code>.</li>
+<li>Open a new Chrome tab and enter <code>chrome://extensions</code>.</li>
+<li>Enable <b>Developer mode</b> in the top-right corner.</li>
+<li>Click <b>Load unpacked</b>.</li>
+<li>Select the extracted folder that directly contains <code>manifest.json</code>, <code>background.js</code>, and <code>content.js</code>. Do not select the ZIP file itself.</li>
+<li>Confirm AISecure is enabled. Return to the auditor website and refresh it.</li>
+<li>The website should show <b>Chrome extension connected</b>. You can then start browser tests from the website.</li>
+</ol>
+<div class="note"><b>Important:</b> Chrome does not install an extension by opening a ZIP or by clicking a normal website download link. For this developer/unpacked edition, extract the ZIP and use <b>Load unpacked</b>. A one-click install requires publishing through the Chrome Web Store.</div>
+</section>
+<section class="panel">
+<h2>If Chrome says “Manifest file is missing or unreadable”</h2>
+<ul>
+<li>Extract the downloaded ZIP first.</li>
+<li>Choose the folder containing <code>manifest.json</code> directly.</li>
+<li>Do not choose the parent Downloads folder or a folder containing only another nested project folder.</li>
+<li>Remove any old broken AISecure unpacked extension, then load the newly extracted folder.</li>
+<li>After updating, click the extension's Reload icon on <code>chrome://extensions</code> and refresh the auditor website.</li>
+</ul>
+</section>
+<section class="panel">
+<h2>What it can and cannot determine</h2>
+<p>The extension opens websites in background tabs and inspects visible page text for configured block-page phrases. A readable page without a block phrase is a best-effort “ACCESS ALLOWED” result. A network, DNS, TLS, CAPTCHA, or browser error is reported as “UNCONFIRMED”, not automatically as a policy block. It does not directly query Trend Micro or Forcepoint policy logs.</p>
+</section>
+<p><a href="/">← Back to AISecure auditor</a> · <a href="https://github.com/ajitsanehi100-svg/website-livecheck/releases">View extension releases</a></p>
+</main></body></html>

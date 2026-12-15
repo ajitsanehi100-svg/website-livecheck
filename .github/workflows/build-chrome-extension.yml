@@ -20,7 +20,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Read extension version
         id: meta
-        run: echo "version=$(node -p "require('./extension/manifest.json').version")" >> "$GITHUB_OUTPUT"
+        run: |
+          VERSION=$(node -p "require('./extension/manifest.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Validate manifest and JavaScript
         run: |
           node -e "const m=require('./extension/manifest.json'); if(m.manifest_version!==3 || !m.content_scripts?.length) process.exit(1)"

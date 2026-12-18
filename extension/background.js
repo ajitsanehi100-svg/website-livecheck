@@ -230,7 +230,7 @@ function devSafeUrl(raw) {
   for (const key of [...u.searchParams.keys()]) if (secretKeys.test(key)) u.searchParams.set(key, "[REDACTED]");
   return u.href;
 }
-function devSanitizeHeaders(headers) {
+function devRedactUrl(raw) { try { const u=new URL(raw); const secret=/^(token|access_token|id_token|refresh_token|password|passwd|secret|api[_-]?key|auth|code|session|sig|signature)$/i; for(const k of [...u.searchParams.keys()]) if(secret.test(k)) u.searchParams.set(k,"[REDACTED]"); return u.href; } catch (_) { return raw; } }\nfunction devSanitizeHeaders(headers) {
   const secret = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)$/i;
   return Object.entries(headers || {}).filter(([k]) => !secret.test(k)).map(([name,value]) => ({name, value:String(value).slice(0,2000)}));
 }
@@ -250,11 +250,11 @@ function devTiming(t) {
 }
 function devSnapshot(c) {
   return {
-    captureId:c.id, status:c.status, url:c.url, startedAt:c.startedAt,
+    captureId:c.id, status:c.status, url:devRedactUrl(c.url), startedAt:c.startedAt,
     completedAt:c.completedAt || null, error:c.error || null,
     requestCount:c.entries.length, tabId:c.tabId,
     security:c.security || null,
-    entries:c.entries.map(e=>({...e,request:{...e.request,headers:devSanitizeHeaders(e.request?.headers)},response:e.response?{...e.response,headers:devSanitizeHeaders(e.response.headers)}:null}))
+    entries:c.entries.map(e=>({...e,request:{...e.request,url:devRedactUrl(e.request?.url||""),headers:devSanitizeHeaders(e.request?.headers)},response:e.response?{...e.response,url:devRedactUrl(e.response.url||""),headers:devSanitizeHeaders(e.response.headers)}:null}))
   };
 }
 async function devFinish(c, error) {

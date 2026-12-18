@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102c50">
+<title>AISecureCloud · Diagnostics Center</title>
+<style>
+:root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#172b49;background:#f3f6fb}
+*{box-sizing:border-box}body{margin:0}a{color:inherit;text-decoration:none}
+header{background:linear-gradient(120deg,#102c50,#174b78);color:#fff;padding:28px max(20px,calc((100% - 1320px)/2))}
+header h1{font-size:28px;margin:0 0 8px}header p{margin:0;color:#d6e5f5;max-width:850px;line-height:1.5}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}nav a{padding:9px 12px;border:1px solid #ffffff40;border-radius:7px;color:#fff;font-size:13px}
+main{max-width:1320px;margin:22px auto;padding:0 18px 42px}
+.banner{background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #2563eb;border-radius:9px;padding:14px 16px;line-height:1.55;margin-bottom:18px}
+.section-head{display:flex;justify-content:space-between;gap:12px;align-items:end;margin:25px 0 12px}
+.section-head h2{margin:0;font-size:19px}.section-head p{margin:0;color:#64748b;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:13px}
+.card{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:17px;box-shadow:0 2px 9px #1831530a;display:flex;flex-direction:column;min-height:196px}
+.card .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#64748b;font-weight:700}
+.card h3{font-size:17px;margin:9px 0 7px}.card p{font-size:13px;line-height:1.55;color:#64748b;margin:0 0 14px}
+.card .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.action{display:inline-block;padding:9px 12px;background:#155eef;color:#fff;border-radius:7px;font-size:13px;font-weight:650}
+.action.secondary{background:#e8eef7;color:#183153;border:1px solid #cbd5e1}
+.feature-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.feature{background:#fff;border:1px solid #dce4ef;border-radius:9px;padding:13px;font-size:13px;line-height:1.5}
+.feature b{display:block;margin-bottom:4px;color:#183153}
+.steps{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:17px}
+.steps ol{padding-left:20px;margin:8px 0 0}.steps li{padding:5px 0;font-size:13px;line-height:1.5}
+.notice{background:#fff7ed;border-left:4px solid #ea580c;padding:13px;border-radius:7px;font-size:13px;line-height:1.55;margin-top:16px}
+footer{color:#64748b;font-size:12px;text-align:center;padding:24px 0 8px}
+@media(max-width:650px){header h1{font-size:22px}.section-head{display:block}.section-head p{margin-top:5px}}
+</style>
+</head>
+<body>
+<header>
+<h1>AISecureCloud · Diagnostics Center</h1>
+<p>One workspace for browser and URL troubleshooting, Chrome network capture, WAF/IIS/SQL evidence correlation, and private infrastructure health monitoring.</p>
+<nav aria-label="Main navigation">
+<a href="../dashboard.html">ZTSA Auditor</a>
+<a href="../troubleshoot.html">URL Troubleshooter</a>
+<a href="../deep-diagnostics.html">Deep Diagnostics</a>
+<a href="../live-monitor.html">Private Live Monitor</a>
+</nav>
+</header>
+<main>
+<section class="banner"><b>Choose the diagnostic path that matches the failure.</b> Browser tests show what this browser or the cloud probe can observe. Private IIS and SQL systems require authorized local collectors or the separately configured outbound-only monitoring agent. No tool on this page opens public SQL or RDP access.</section>
+
+<div class="section-head"><h2>Diagnostic tools</h2><p>Existing tools remain separate and retain their own workflows.</p></div>
+<section class="grid" aria-label="Diagnostic tools">
+<article class="card">
+<span class="eyebrow">01 · Browser / URL</span><h3>URL Troubleshooter</h3>
+<p>Run the existing URL diagnostic workflow, inspect browser-visible reachability and timings, review diagnostic logs, and open the Chrome network inspector.</p>
+<div class="actions"><a class="action" href="../troubleshoot.html">Open URL tests</a></div>
+</article>
+<article class="card">
+<span class="eyebrow">02 · Chrome extension</span><h3>Developer Network Inspector</h3>
+<p>Capture local Chrome requests with HTTP status, redirects, failed requests, DNS/TCP/TLS timing when exposed, remote IP and sanitized HAR/JSON export.</p>
+<div class="actions"><a class="action" href="../troubleshoot.html#developerMode">Open network inspector</a><a class="action secondary" href="https://github.com/ajitsanehi100-svg/website-livecheck/releases/download/extension-v2.2.0/AISecure-ZTSA-Chrome-Extension.zip">Extension ZIP</a></div>
+</article>
+<article class="card">
+<span class="eyebrow">03 · Evidence analysis</span><h3>WAF · IIS · SQL Correlation</h3>
+<p>Import WAF/gateway CSV, IIS W3C logs, SQL DMV snapshots and application/event exports. Analyze time windows, slow requests, 5xx responses, disconnect indicators, SQL blockers and waits locally in the browser.</p>
+<div class="actions"><a class="action" href="../deep-diagnostics.html">Analyze evidence</a></div>
+</article>
+<article class="card">
+<span class="eyebrow">04 · Private infrastructure</span><h3>Live IIS / SQL Monitor</h3>
+<p>View sanitized telemetry from enrolled Windows agents: host health, IIS state, SQL connectivity, running/blocked requests and selected wait counters.</p>
+<div class="actions"><a class="action" href="../live-monitor.html">Open live monitor</a><a class="action secondary" href="../agent/README.md">Agent guide</a></div>
+</article>
+<article class="card">
+<span class="eyebrow">05 · Read-only collection</span><h3>Windows / IIS Collector</h3>
+<p>Download the existing PowerShell collector for authorized, local collection of IIS state, network connectivity, selected Windows events and performance counters.</p>
+<div class="actions"><a class="action" href="Collect-IIS-Network.ps1" download>Download collector</a><a class="action secondary" href="README.md">Instructions</a></div>
+</article>
+<article class="card">
+<span class="eyebrow">06 · SQL diagnostics</span><h3>SQL Active Requests</h3>
+<p>Download the existing read-only DMV query for active requests, wait types, blocking IDs, elapsed time, resource details and waiting tasks.</p>
+<div class="actions"><a class="action" href="SQL-Active-Requests.sql" download>Download SQL query</a><a class="action secondary" href="README.md">Instructions</a></div>
+</article>
+</section>
+
+<div class="section-head"><h2>Included diagnostic capabilities</h2><p>What the current tools can inspect</p></div>
+<section class="feature-list">
+<div class="feature"><b>URL and browser reachability</b>Browser fetch and timing observations, open-in-tab workflow and diagnostic event log.</div>
+<div class="feature"><b>Network request inspection</b>HTTP methods/statuses, redirects, failed requests, blocked reasons, DNS/connect/TLS timing when Chrome reports it.</div>
+<div class="feature"><b>Evidence correlation</b>WAF failures against nearby slow IIS records, with timestamp and URI context where available.</div>
+<div class="feature"><b>IIS troubleshooting</b>Slow requests, HTTP 5xx and Win32 status 64/995 indicators.</div>
+<div class="feature"><b>SQL troubleshooting</b>Blocking IDs, PAGEIOLATCH, PAGELATCH and parallelism wait indicators from uploaded snapshots.</div>
+<div class="feature"><b>Private monitoring</b>Outbound-only agent telemetry for CPU, memory, disk, IIS and SQL health when cloud prerequisites are configured.</div>
+<div class="feature"><b>Export and reporting</b>Diagnostic JSON, sanitized HAR/JSON and source CSV exports where supported by each tool.</div>
+<div class="feature"><b>Privacy controls</b>Log-file analysis runs in the browser; network capture remains local to Chrome. Review and sanitize exports before sharing.</div>
+</section>
+
+<div class="section-head"><h2>Recommended workflow</h2><p>Start with the least invasive check</p></div>
+<section class="steps">
+<ol>
+<li>Start with <b>URL Troubleshooter</b> to establish browser-visible behavior and reproduce the issue.</li>
+<li>If request-level detail is needed, install/enable the approved AISecureCloud Chrome extension and run <b>Developer Network Inspector</b>. Export HAR/JSON only after reviewing it for internal URLs and sensitive values.</li>
+<li>For 502/503/504 or slow application responses, collect matching WAF, IIS and SQL evidence and use <b>Deep Diagnostics</b> to correlate the same UTC time window.</li>
+<li>For ongoing private-server health, configure the Cloudflare D1/API prerequisites and deploy the approved <b>outbound-only Windows agent</b>. Do not expose SQL 1433 or RDP to the internet.</li>
+</ol>
+</section>
+
+<section class="notice"><b>Important interpretation and deployment limits:</b> A browser fetch failure is not proof of a ZTSA block; correlate with proxy logs. A single SQL DMV snapshot is not proof of a sustained bottleneck. A public Cloudflare page cannot directly inspect a private server without an explicitly configured, authenticated telemetry path. Private Live Monitor will not work until its D1 binding, migration and production secrets are configured.</section>
+<footer>AISecureCloud Diagnostics Center · Existing auditor, troubleshooting, evidence-analysis and monitoring tools are linked without replacing their workflows.</footer>
+</main>
+</body>
+</html>

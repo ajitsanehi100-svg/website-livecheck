@@ -1,19 +1,41 @@
 {
   "manifest_version": 3,
   "name": "AISecure ZTSA Live Website Access Auditor",
-  "version": "2.1.0",
-  "description": "Automatically test website access in background Chrome tabs and capture best-effort block-page results.",
-  "permissions": ["tabs", "storage", "scripting", "notifications", "alarms"],
-  "host_permissions": ["http://*/*", "https://*/*"],
+  "version": "2.2.0",
+  "description": "ZTSA website auditor with local Chrome DevTools Protocol network diagnostics and HAR export.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "scripting",
+    "notifications",
+    "alarms",
+    "debugger"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
   "action": {
     "default_title": "Open AISecure Website Access Auditor",
-    "default_icon": {"128": "icon.png"}
+    "default_icon": {
+      "128": "icon.png"
+    }
   },
-  "background": {"service_worker": "background.js"},
-  "content_scripts": [{
-    "matches": ["https://websitelive.aisecureclouds.com/*"],
-    "js": ["content.js"],
-    "run_at": "document_start"
-  }],
-  "icons": {"128": "icon.png"}
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://websitelive.aisecureclouds.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "icons": {
+    "128": "icon.png"
+  }
 }

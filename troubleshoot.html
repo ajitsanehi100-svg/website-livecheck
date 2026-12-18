@@ -24,7 +24,7 @@ h2{font-size:17px;margin:0 0 12px}.actions{display:flex;gap:8px;flex-wrap:wrap}
 <header><h1>URL Troubleshooting</h1><p>DNS, HTTP reachability, browser timing, TLS observations and diagnostic evidence</p></header>
 <main>
 <section class="panel">
-<div class="notice"><b>Scope:</b> This cloud-only test can check HTTP reachability from the diagnostic service and browser-visible timing. Browser JavaScript cannot read another tab's DevTools console/network log or inspect certificate chains. Those require a locally approved Chrome CDP helper. Results below clearly distinguish measured data from unavailable browser details.</div>
+<div class="notice"><b>Scope:</b> This cloud-only test can check HTTP reachability from the diagnostic service and browser-visible timing. Browser JavaScript cannot read another tab's DevTools console/network log or inspect certificate chains. Those are available in the local Chrome extension's Developer Mode Network Inspector below. The extension uses Chrome DevTools Protocol locally; Chrome will show a debugger permission warning. Results clearly distinguish measured data from unavailable details.</div>
 </section>
 <section class="panel">
 <h2>Test a URL</h2>

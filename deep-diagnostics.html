@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deep Diagnostics · AISecureCloud</title>
+<style>
+:root{font-family:Inter,Arial,sans-serif;color:#182b49;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}header{background:#102c50;color:#fff;padding:22px max(18px,calc((100% - 1320px)/2))}header h1{margin:0 0 6px;font-size:25px}header p{margin:0;color:#cbdaf0}main{max-width:1320px;margin:20px auto;padding:0 18px 40px}.panel{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:17px;margin:14px 0;box-shadow:0 2px 8px #1831530a}.muted{color:#64748b;font-size:13px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.metric,.finding{border:1px solid #e2e8f0;border-radius:9px;padding:13px;background:#fbfdff}.metric b{display:block;font-size:23px;margin:5px 0}.metric span{font-size:12px;color:#64748b}.finding{margin:9px 0;border-left:4px solid #94a3b8}.finding.critical{border-left-color:#dc2626}.finding.warning{border-left-color:#d97706}.finding.info{border-left-color:#2563eb}.finding h3{font-size:15px;margin:0 0 6px}.finding p{margin:5px 0;line-height:1.5}.tag{font-size:11px;font-weight:700;border-radius:5px;padding:3px 7px;background:#eef2f7;color:#334155}.tag.red{background:#fee2e2;color:#991b1b}.tag.amber{background:#fef3c7;color:#92400e}.tag.green{background:#dcfce7;color:#166534}button,a.btn{border:0;border-radius:7px;padding:10px 14px;background:#155eef;color:white;font-weight:600;cursor:pointer;text-decoration:none}button.secondary,a.secondary{background:#e8eef7;color:#183153;border:1px solid #cbd5e1}button:disabled{opacity:.5;cursor:not-allowed}input[type=file],input[type=url],input[type=text],select{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:7px;max-width:100%}input[type=url]{flex:1;min-width:260px}.upload{border:1px dashed #9aabc1;border-radius:9px;padding:14px;min-width:210px;flex:1}.upload label{display:block;font-weight:700;margin-bottom:8px}pre{white-space:pre-wrap;overflow:auto;background:#101828;color:#d5deea;padding:13px;border-radius:8px;max-height:340px;font:12px/1.5 Consolas,monospace}.notice{background:#eff6ff;border-left:4px solid #2563eb;padding:12px;border-radius:6px;line-height:1.5}.danger-note{background:#fff7ed;border-left:4px solid #ea580c;padding:12px;border-radius:6px;line-height:1.5}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid #e5eaf1;font-size:13px}h2{font-size:18px;margin:0 0 12px}.hidden{display:none}.status{font-size:13px;margin-top:9px;min-height:18px}footer{color:#64748b;font-size:12px;text-align:right;padding:18px 0}@media(max-width:650px){header h1{font-size:20px}}
+</style>
+</head>
+<body>
+<header><h1>AISecureCloud · Deep URL & Infrastructure Diagnostics</h1><p>Correlate WAF, IIS, SQL Server and application evidence to isolate 502 / 503 / 504 failures.</p></header>
+<main>
+<section class="panel notice"><b>Privacy-first analysis:</b> selected log files are parsed locally in this browser and are not uploaded by this page. Remove tokens, cookies, credentials, personal data and customer identifiers before sharing reports. Cloud-only tests cannot reach private IIS/SQL servers inside your network; use the approved read-only collectors below and upload sanitized output.</section>
+<section class="panel">
+<h2>1. Target and browser reachability</h2>
+<div class="row"><input id="target" type="url" placeholder="https://your-application.example.com"><button id="browserTest">Test from this browser</button><button id="openTarget" class="secondary">Open URL</button></div>
+<p class="muted">Browser test records only what the browser exposes. CORS, proxy, DNS, TLS and network failures may look similar; a browser fetch failure is not a definitive root cause.</p><div id="browserResult" class="status">No test performed.</div>
+</section>
+<section class="panel">
+<h2>2. Upload evidence for deep correlation</h2>
+<div class="grid">
+<div class="upload"><label for="wafFile">WAF / gateway CSV</label><input id="wafFile" type="file" accept=".csv,.txt,.log"><p class="muted">HTTP status, upstream status, response flags, duration, first-byte timing and upstream address.</p></div>
+<div class="upload"><label for="iisFile">IIS W3C log</label><input id="iisFile" type="file" accept=".log,.txt,.csv"><p class="muted">#Fields header, date/time, URI, sc-status, sc-win32-status and time-taken.</p></div>
+<div class="upload"><label for="sqlFile">SQL Server DMV CSV</label><input id="sqlFile" type="file" accept=".csv,.txt"><p class="muted">session_id, wait_type, wait_resource, blocking_session_id, elapsed time, host and SQL text.</p></div>
+<div class="upload"><label for="appFile">Application / Windows event log export</label><input id="appFile" type="file" accept=".csv,.txt,.log"><p class="muted">Application exceptions, SQL timeouts, worker crashes, connection resets and timestamps.</p></div>
+</div>
+<div class="row" style="margin-top:13px"><button id="analyze">Analyze and correlate evidence</button><button id="clear" class="secondary">Clear evidence</button><button id="export" class="secondary" disabled>Download diagnostic report JSON</button></div>
+<div id="uploadStatus" class="status" aria-live="polite">Waiting for evidence files.</div>
+</section>
+<section class="panel">
+<h2>3. Diagnostic summary</h2>
+<div id="metrics" class="grid"><div class="metric"><span>WAF failures</span><b>—</b></div><div class="metric"><span>Slow IIS requests</span><b>—</b></div><div class="metric"><span>SQL waits / blockers</span><b>—</b></div><div class="metric"><span>Correlated time windows</span><b>—</b></div></div>
+<div id="assessment" class="muted" style="margin-top:12px">Upload logs and select Analyze to generate an evidence-based assessment.</div>
+</section>
+<section class="panel"><h2>4. Findings and recommended actions</h2><div id="findings"><p class="muted">No findings yet.</p></div></section>
+<section class="panel"><h2>5. Evidence details</h2><div id="details" class="muted">No evidence parsed yet.</div></section>
+<section class="panel">
+<h2>6. Read-only collection scripts</h2>
+<div class="row"><a class="btn secondary" href="diagnostics/Collect-IIS-Network.ps1" download>Download IIS / network collector</a><a class="btn secondary" href="diagnostics/SQL-Active-Requests.sql" download>Download SQL DMV query</a><a class="btn secondary" href="diagnostics/README.md" target="_blank" rel="noopener">Collection instructions</a></div>
+<div class="danger-note" style="margin-top:12px"><b>Important:</b> SQL DMV output can contain query text, database names, hostnames and business data. Run only with authorization and sanitize before uploading. These scripts do not change server configuration, terminate sessions or modify databases.</div>
+</section>
+<section class="panel muted">A diagnostic finding is classified as confirmed only when supported by direct log evidence. A single DMV snapshot or a cloud HTTP test is not sufficient to declare SQL Server the root cause.</section>
+<footer>AISecureCloud · Deep Diagnostics · Existing auditor features remain separate.</footer>
+</main>
+<script src="deep-diagnostics.js"></script>
+</body></html>

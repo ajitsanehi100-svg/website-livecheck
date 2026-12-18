@@ -226,11 +226,10 @@ function devSafeUrl(raw) {
   const u = new URL(raw);
   if (!["http:", "https:"].includes(u.protocol)) throw new Error("Only HTTP/HTTPS URLs are supported.");
   if (u.username || u.password) throw new Error("URLs containing embedded credentials are not supported.");
-  const secretKeys = /^(token|access_token|id_token|refresh_token|password|passwd|secret|api[_-]?key|auth|code|session|sig|signature)$/i;
-  for (const key of [...u.searchParams.keys()]) if (secretKeys.test(key)) u.searchParams.set(key, "[REDACTED]");
   return u.href;
 }
-function devRedactUrl(raw) { try { const u=new URL(raw); const secret=/^(token|access_token|id_token|refresh_token|password|passwd|secret|api[_-]?key|auth|code|session|sig|signature)$/i; for(const k of [...u.searchParams.keys()]) if(secret.test(k)) u.searchParams.set(k,"[REDACTED]"); return u.href; } catch (_) { return raw; } }\nfunction devSanitizeHeaders(headers) {
+function devRedactUrl(raw) { try { const u=new URL(raw); const secret=/^(token|access_token|id_token|refresh_token|password|passwd|secret|api[_-]?key|auth|code|session|sig|signature)$/i; for(const k of [...u.searchParams.keys()]) if(secret.test(k)) u.searchParams.set(k,"[REDACTED]"); return u.href; } catch (_) { return raw; } }
+function devSanitizeHeaders(headers) {
   const secret = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)$/i;
   return Object.entries(headers || {}).filter(([k]) => !secret.test(k)).map(([name,value]) => ({name, value:String(value).slice(0,2000)}));
 }

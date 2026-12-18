@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const SITE_ORIGIN = "https://websitelive.aisecureclouds.com";
-  const ALLOWED = new Set(["GET_STATE","SET_ITEMS","START_TEST","STOP_TEST","SET_TAB_DURATION","CLEAR_RESULTS","ADD_ITEMS","OPEN_DASHBOARD"]);
+  const ALLOWED = new Set(["GET_STATE","SET_ITEMS","START_TEST","STOP_TEST","SET_TAB_DURATION","CLEAR_RESULTS","ADD_ITEMS","OPEN_DASHBOARD","START_DEVTOOLS_CAPTURE","GET_DEVTOOLS_CAPTURE","STOP_DEVTOOLS_CAPTURE"]);
   function announceReady() {
     window.postMessage({source:"ZTSA_EXTENSION",type:"READY",version:chrome.runtime.getManifest().version},SITE_ORIGIN);
   }

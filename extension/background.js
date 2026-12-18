@@ -210,3 +210,122 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 chrome.action.onClicked.addListener(() => {
   chrome.tabs.create({url:chrome.runtime.getURL("dashboard.html")});
 });
+
+
+// ---------------------------------------------------------------------------
+// Developer Mode: local Chrome DevTools Protocol network capture.
+// Runs only in the user's Chrome extension, against an explicitly supplied URL.
+// No network data is sent to AISecureCloud or any cloud API.
+// ---------------------------------------------------------------------------
+const devCaptures = new Map();
+const DEV_MAX_REQUESTS = 500;
+const DEV_CAPTURE_LIMIT_MS = 45000;
+const DEV_SETTLE_AFTER_LOAD_MS = 7000;
+
+function devSafeUrl(raw) {
+  const u = new URL(raw);
+  if (!["http:", "https:"].includes(u.protocol)) throw new Error("Only HTTP/HTTPS URLs are supported.");
+  if (u.username || u.password) throw new Error("URLs containing embedded credentials are not supported.");
+  return u.href;
+}
+function devRedactUrl(raw) { try { const u=new URL(raw); const secret=/^(token|access_token|id_token|refresh_token|password|passwd|secret|api[_-]?key|auth|code|session|sig|signature)$/i; for(const k of [...u.searchParams.keys()]) if(secret.test(k)) u.searchParams.set(k,"[REDACTED]"); return u.href; } catch (_) { return raw; } }
+function devSanitizeHeaders(headers) {
+  const secret = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)$/i;
+  return Object.entries(headers || {}).filter(([k]) => !secret.test(k)).map(([name,value]) => ({name, value:String(value).slice(0,2000)}));
+}
+function devTiming(t) {
+  if (!t) return {};
+  const delta=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&a>=0&&b>=0&&b>=a?Math.round((b-a)*100)/100:null;
+  return {
+    dnsMs:delta(t.dnsStart,t.dnsEnd),
+    connectMs:delta(t.connectStart,t.connectEnd),
+    tlsMs:delta(t.sslStart,t.sslEnd),
+    sendMs:delta(t.sendStart,t.sendEnd),
+    waitMs:delta(t.sendEnd,t.receiveHeadersEnd),
+    receiveMs:delta(t.receiveHeadersEnd,t.receiveHeadersEnd + Math.max(0,(t.receiveHeadersEnd||0)-(t.receiveHeadersEnd||0))),
+    proxyMs:delta(t.proxyStart,t.proxyEnd),
+    requestTime:t.requestTime ?? null
+  };
+}
+function devSnapshot(c) {
+  return {
+    captureId:c.id, status:c.status, url:devRedactUrl(c.url), startedAt:c.startedAt,
+    completedAt:c.completedAt || null, error:c.error || null,
+    requestCount:c.entries.length, tabId:c.tabId,
+    security:c.security || null,
+    entries:c.entries.map(e=>({...e,request:{...e.request,url:devRedactUrl(e.request?.url||""),headers:devSanitizeHeaders(e.request?.headers)},response:e.response?{...e.response,url:devRedactUrl(e.response.url||""),headers:devSanitizeHeaders(e.response.headers)}:null}))
+  };
+}
+async function devFinish(c, error) {
+  if (!c || c.status !== "capturing") return;
+  c.status = error ? "error" : "completed";
+  c.error = error || null;
+  c.completedAt = new Date().toISOString();
+  if (c.settleTimer) clearTimeout(c.settleTimer);
+  if (c.hardTimer) clearTimeout(c.hardTimer);
+  try { await chrome.debugger.detach({tabId:c.tabId}); } catch (_) {}
+}
+chrome.debugger.onEvent.addListener((source, method, params) => {
+  const c=[...devCaptures.values()].find(x=>x.tabId===source.tabId && x.status==="capturing");
+  if (!c) return;
+  if (method === "Network.requestWillBeSent") {
+    if (params.redirectResponse) {
+      const prior=c.byRequestId.get(params.requestId);
+      if (prior) {
+        prior.response={status:params.redirectResponse.status,statusText:params.redirectResponse.statusText,mimeType:params.redirectResponse.mimeType,headers:params.redirectResponse.headers,protocol:params.redirectResponse.protocol,fromDiskCache:params.redirectResponse.fromDiskCache||false,securityDetails:params.redirectResponse.securityDetails||null};
+        prior.redirected=true;
+      }
+    }
+    if (c.entries.length >= DEV_MAX_REQUESTS) return;
+    const entry={requestId:params.requestId,startedAt:params.timestamp,wallTime:params.wallTime||null,type:params.type||"Other",initiator:params.initiator?.type||null,request:{url:params.request.url,method:params.request.method,headers:params.request.headers||{},postDataPresent:!!params.request.hasPostData},response:null,finished:false,failed:null,redirected:false};
+    c.entries.push(entry); c.byRequestId.set(params.requestId,entry);
+  } else if (method === "Network.responseReceived") {
+    const e=c.byRequestId.get(params.requestId); if (!e) return;
+    const r=params.response||{};
+    e.response={url:r.url,status:r.status,statusText:r.statusText,mimeType:r.mimeType,headers:r.headers||{},protocol:r.protocol||null,remoteIPAddress:r.remoteIPAddress||null,remotePort:r.remotePort||null,fromDiskCache:!!r.fromDiskCache,fromServiceWorker:!!r.fromServiceWorker,encodedDataLength:r.encodedDataLength??null,securityDetails:r.securityDetails?{protocol:r.securityDetails.protocol,cipher:r.securityDetails.cipher,subjectName:r.securityDetails.subjectName,issuer:r.securityDetails.issuer,validFrom:r.securityDetails.validFrom,validTo:r.securityDetails.validTo}:null,timing:devTiming(r.timing)};
+  } else if (method === "Network.loadingFinished") {
+    const e=c.byRequestId.get(params.requestId); if(e){e.finished=true;e.encodedDataLength=params.encodedDataLength??null;}
+  } else if (method === "Network.loadingFailed") {
+    const e=c.byRequestId.get(params.requestId); if(e){e.failed={errorText:params.errorText||"Unknown",canceled:!!params.canceled,blockedReason:params.blockedReason||null};}
+  } else if (method === "Security.visibleSecurityStateChanged") {
+    c.security=params.visibleSecurityState||null;
+  } else if (method === "Page.loadEventFired") {
+    if (c.settleTimer) clearTimeout(c.settleTimer);
+    c.settleTimer=setTimeout(()=>void devFinish(c),DEV_SETTLE_AFTER_LOAD_MS);
+  }
+});
+chrome.tabs.onRemoved.addListener(tabId=>{
+  for(const c of devCaptures.values()) if(c.tabId===tabId && c.status==="capturing") void devFinish(c,"Test tab was closed before capture completed.");
+});
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!["START_DEVTOOLS_CAPTURE","GET_DEVTOOLS_CAPTURE","STOP_DEVTOOLS_CAPTURE"].includes(msg?.type)) return;
+  (async()=>{
+    try {
+      if (msg.type === "START_DEVTOOLS_CAPTURE") {
+        const safeUrl=devSafeUrl(msg.url||"");
+        const id="net-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
+        const tab=await chrome.tabs.create({url:"about:blank",active:false});
+        const c={id,url:safeUrl,tabId:tab.id,status:"capturing",startedAt:new Date().toISOString(),completedAt:null,error:null,entries:[],byRequestId:new Map(),security:null,settleTimer:null,hardTimer:null};
+        devCaptures.set(id,c);
+        try {
+          await chrome.debugger.attach({tabId:tab.id},"1.3");
+          await chrome.debugger.sendCommand({tabId:tab.id},"Network.enable",{maxTotalBufferSize:1048576,maxResourceBufferSize:262144});
+          await chrome.debugger.sendCommand({tabId:tab.id},"Page.enable");
+          await chrome.debugger.sendCommand({tabId:tab.id},"Security.enable");
+          c.hardTimer=setTimeout(()=>void devFinish(c,"Capture reached the 45-second limit."),DEV_CAPTURE_LIMIT_MS);
+          await chrome.debugger.sendCommand({tabId:tab.id},"Page.navigate",{url:safeUrl});
+          sendResponse({ok:true,captureId:id,status:c.status});
+        } catch(e) {
+          await devFinish(c,e.message||String(e));
+          sendResponse({ok:false,error:"Chrome DevTools capture could not start: "+(e.message||String(e))});
+        }
+      } else {
+        const c=devCaptures.get(msg.captureId);
+        if(!c){sendResponse({ok:false,error:"Capture not found or Chrome restarted. Start a new capture."});return;}
+        if(msg.type==="STOP_DEVTOOLS_CAPTURE") await devFinish(c,"Capture stopped by user.");
+        sendResponse({ok:true,data:devSnapshot(c)});
+      }
+    } catch(e) { sendResponse({ok:false,error:e.message||String(e)}); }
+  })();
+  return true;
+});

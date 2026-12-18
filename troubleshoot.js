@@ -150,5 +150,6 @@
  $("stopNetwork").addEventListener("click",async()=>{if(!networkCaptureId)return;try{const r=await extensionCommand("STOP_DEVTOOLS_CAPTURE",{captureId:networkCaptureId});renderNetwork(r.data);$("networkCapture").disabled=false;$("stopNetwork").disabled=true;}catch(e){$("networkStatus").textContent=e.message;}});
  $("exportHar").addEventListener("click",()=>{if(networkSnapshot)downloadBlob("aisecure-network-"+Date.now()+".har",JSON.stringify(toHar(networkSnapshot),null,2),"application/json");});
  $("exportNetworkJson").addEventListener("click",()=>{if(networkSnapshot)downloadBlob("aisecure-network-"+Date.now()+".json",JSON.stringify(networkSnapshot,null,2),"application/json");});
-\n log("INFO","Troubleshooting module loaded. Waiting for a target URL.");
+
+ log("INFO","Troubleshooting module loaded. Waiting for a target URL.");
 })();

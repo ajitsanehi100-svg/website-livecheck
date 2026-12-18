@@ -1,109 +1,53 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#102c50">
-<title>AISecureCloud · Diagnostics Center</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1730">
+<title>AISecureCloud | Diagnostics Command Center</title>
 <style>
-:root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#172b49;background:#f3f6fb}
-*{box-sizing:border-box}body{margin:0}a{color:inherit;text-decoration:none}
-header{background:linear-gradient(120deg,#102c50,#174b78);color:#fff;padding:28px max(20px,calc((100% - 1320px)/2))}
-header h1{font-size:28px;margin:0 0 8px}header p{margin:0;color:#d6e5f5;max-width:850px;line-height:1.5}
-nav{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}nav a{padding:9px 12px;border:1px solid #ffffff40;border-radius:7px;color:#fff;font-size:13px}
-main{max-width:1320px;margin:22px auto;padding:0 18px 42px}
-.banner{background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #2563eb;border-radius:9px;padding:14px 16px;line-height:1.55;margin-bottom:18px}
-.section-head{display:flex;justify-content:space-between;gap:12px;align-items:end;margin:25px 0 12px}
-.section-head h2{margin:0;font-size:19px}.section-head p{margin:0;color:#64748b;font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:13px}
-.card{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:17px;box-shadow:0 2px 9px #1831530a;display:flex;flex-direction:column;min-height:196px}
-.card .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#64748b;font-weight:700}
-.card h3{font-size:17px;margin:9px 0 7px}.card p{font-size:13px;line-height:1.55;color:#64748b;margin:0 0 14px}
-.card .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
-.action{display:inline-block;padding:9px 12px;background:#155eef;color:#fff;border-radius:7px;font-size:13px;font-weight:650}
-.action.secondary{background:#e8eef7;color:#183153;border:1px solid #cbd5e1}
-.feature-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-.feature{background:#fff;border:1px solid #dce4ef;border-radius:9px;padding:13px;font-size:13px;line-height:1.5}
-.feature b{display:block;margin-bottom:4px;color:#183153}
-.steps{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:17px}
-.steps ol{padding-left:20px;margin:8px 0 0}.steps li{padding:5px 0;font-size:13px;line-height:1.5}
-.notice{background:#fff7ed;border-left:4px solid #ea580c;padding:13px;border-radius:7px;font-size:13px;line-height:1.55;margin-top:16px}
-footer{color:#64748b;font-size:12px;text-align:center;padding:24px 0 8px}
-@media(max-width:650px){header h1{font-size:22px}.section-head{display:block}.section-head p{margin-top:5px}}
+:root{color-scheme:dark;--bg:#081326;--panel:#101f38;--panel2:#142744;--line:#263b5b;--muted:#9aacc6;--text:#edf4ff;--blue:#60a5fa;--green:#34d399;--amber:#fbbf24;--red:#fb7185;font-family:Inter,Segoe UI,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#16365b 0,transparent 38%),var(--bg);color:var(--text)}a{color:inherit;text-decoration:none}
+header{padding:24px max(20px,calc((100% - 1380px)/2));border-bottom:1px solid var(--line);background:#081326dd}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.brand{font-size:12px;letter-spacing:.16em;color:#93c5fd;font-weight:800}.topnav{display:flex;gap:8px;flex-wrap:wrap}.topnav a,.btn{border:1px solid var(--line);background:#142744;color:var(--text);border-radius:8px;padding:9px 12px;font-size:13px;font-weight:650}
+h1{font-size:clamp(25px,4vw,38px);margin:18px 0 8px;letter-spacing:-.03em}.lead{color:var(--muted);max-width:850px;line-height:1.6;margin:0}
+main{max-width:1380px;margin:22px auto;padding:0 18px 44px}.section-title{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:25px 0 12px}.section-title h2{font-size:17px;margin:0}.section-title p{font-size:12px;color:var(--muted);margin:0}
+.panel{background:linear-gradient(145deg,#122440,#0f1d34);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 12px 34px #0002}.hero-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}.target-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}input[type=url]{flex:1;min-width:230px;background:#08172d;color:var(--text);border:1px solid #385171;border-radius:8px;padding:12px;font:inherit}
+button{border:0;border-radius:8px;padding:11px 15px;background:#2563eb;color:white;font:inherit;font-size:13px;font-weight:700;cursor:pointer}button.secondary{background:#203653;border:1px solid #385171}button:disabled{opacity:.5;cursor:not-allowed}
+.statusline{min-height:20px;margin-top:10px;color:var(--muted);font-size:12px}.statusline.good{color:var(--green)}.statusline.warn{color:var(--amber)}.statusline.bad{color:var(--red)}
+.score{display:flex;align-items:center;gap:15px}.score-ring{width:78px;height:78px;border-radius:50%;border:5px solid #355273;display:grid;place-items:center;font-size:22px;font-weight:800;color:#bfdbfe;flex:none}.score small{display:block;color:var(--muted);line-height:1.5}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}.metric{background:#0b1a30;border:1px solid var(--line);padding:12px;border-radius:10px}.metric span{display:block;color:var(--muted);font-size:11px}.metric b{display:block;font-size:21px;margin-top:5px}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.tool{background:#101f38;border:1px solid var(--line);border-radius:12px;padding:16px;min-height:165px;display:flex;flex-direction:column}.tool .tag{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#93c5fd;font-weight:800}.tool h3{font-size:16px;margin:9px 0 7px}.tool p{font-size:12px;line-height:1.55;color:var(--muted);margin:0 0 14px}.tool a{margin-top:auto;display:inline-flex;align-self:flex-start;background:#1d4ed8;border-radius:7px;padding:9px 11px;font-size:12px;font-weight:700}.tool a.alt{background:#203653;border:1px solid #385171}
+.checks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.check{border:1px solid var(--line);border-radius:10px;padding:12px;background:#0b1a30}.check b{display:block;font-size:13px;margin-bottom:5px}.check span{font-size:12px;color:var(--muted);line-height:1.5}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#64748b;margin-right:7px}.dot.good{background:var(--green)}.dot.warn{background:var(--amber)}.dot.bad{background:var(--red)}
+.log{background:#071224;border:1px solid var(--line);border-radius:9px;padding:12px;max-height:260px;overflow:auto;font:12px/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd5e1}.notice{border-left:3px solid var(--amber);background:#2b2416;padding:12px;border-radius:7px;color:#fce7b2;font-size:12px;line-height:1.55;margin-top:14px}
+footer{padding:25px;text-align:center;color:#7085a3;font-size:11px}
+@media(max-width:850px){.hero-grid{grid-template-columns:1fr}.tools{grid-template-columns:repeat(2,1fr)}.checks{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.tools,.checks{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}header{padding-top:17px}}
 </style>
 </head>
 <body>
-<header>
-<h1>AISecureCloud · Diagnostics Center</h1>
-<p>One workspace for browser and URL troubleshooting, Chrome network capture, WAF/IIS/SQL evidence correlation, and private infrastructure health monitoring.</p>
-<nav aria-label="Main navigation">
-<a href="../dashboard.html">ZTSA Auditor</a>
-<a href="../troubleshoot.html">URL Troubleshooter</a>
-<a href="../deep-diagnostics.html">Deep Diagnostics</a>
-<a href="../live-monitor.html">Private Live Monitor</a>
-</nav>
-</header>
+<header><div class="top"><div class="brand">AISECURECLOUD / SECURITY OPERATIONS</div><nav class="topnav"><a href="../dashboard.html">ZTSA Auditor</a><a href="../troubleshoot.html">URL Troubleshooter</a><a href="../live-monitor.html">Live Monitor</a></nav></div>
+<h1>Diagnostics Command Center</h1><p class="lead">A unified workspace to reproduce browser-side failures, collect evidence, correlate WAF/IIS/SQL telemetry and monitor private infrastructure. Existing diagnostic engines remain available in their dedicated tools.</p></header>
 <main>
-<section class="banner"><b>Choose the diagnostic path that matches the failure.</b> Browser tests show what this browser or the cloud probe can observe. Private IIS and SQL systems require authorized local collectors or the separately configured outbound-only monitoring agent. No tool on this page opens public SQL or RDP access.</section>
-
-<div class="section-head"><h2>Diagnostic tools</h2><p>Existing tools remain separate and retain their own workflows.</p></div>
-<section class="grid" aria-label="Diagnostic tools">
-<article class="card">
-<span class="eyebrow">01 · Browser / URL</span><h3>URL Troubleshooter</h3>
-<p>Run the existing URL diagnostic workflow, inspect browser-visible reachability and timings, review diagnostic logs, and open the Chrome network inspector.</p>
-<div class="actions"><a class="action" href="../troubleshoot.html">Open URL tests</a></div>
-</article>
-<article class="card">
-<span class="eyebrow">02 · Chrome extension</span><h3>Developer Network Inspector</h3>
-<p>Capture local Chrome requests with HTTP status, redirects, failed requests, DNS/TCP/TLS timing when exposed, remote IP and sanitized HAR/JSON export.</p>
-<div class="actions"><a class="action" href="../troubleshoot.html#developerMode">Open network inspector</a><a class="action secondary" href="https://github.com/ajitsanehi100-svg/website-livecheck/releases/download/extension-v2.2.0/AISecure-ZTSA-Chrome-Extension.zip">Extension ZIP</a></div>
-</article>
-<article class="card">
-<span class="eyebrow">03 · Evidence analysis</span><h3>WAF · IIS · SQL Correlation</h3>
-<p>Import WAF/gateway CSV, IIS W3C logs, SQL DMV snapshots and application/event exports. Analyze time windows, slow requests, 5xx responses, disconnect indicators, SQL blockers and waits locally in the browser.</p>
-<div class="actions"><a class="action" href="../deep-diagnostics.html">Analyze evidence</a></div>
-</article>
-<article class="card">
-<span class="eyebrow">04 · Private infrastructure</span><h3>Live IIS / SQL Monitor</h3>
-<p>View sanitized telemetry from enrolled Windows agents: host health, IIS state, SQL connectivity, running/blocked requests and selected wait counters.</p>
-<div class="actions"><a class="action" href="../live-monitor.html">Open live monitor</a><a class="action secondary" href="../agent/README.md">Agent guide</a></div>
-</article>
-<article class="card">
-<span class="eyebrow">05 · Read-only collection</span><h3>Windows / IIS Collector</h3>
-<p>Download the existing PowerShell collector for authorized, local collection of IIS state, network connectivity, selected Windows events and performance counters.</p>
-<div class="actions"><a class="action" href="Collect-IIS-Network.ps1" download>Download collector</a><a class="action secondary" href="README.md">Instructions</a></div>
-</article>
-<article class="card">
-<span class="eyebrow">06 · SQL diagnostics</span><h3>SQL Active Requests</h3>
-<p>Download the existing read-only DMV query for active requests, wait types, blocking IDs, elapsed time, resource details and waiting tasks.</p>
-<div class="actions"><a class="action" href="SQL-Active-Requests.sql" download>Download SQL query</a><a class="action secondary" href="README.md">Instructions</a></div>
-</article>
+<div class="hero-grid">
+<section class="panel"><div class="brand">01 / QUICK DIAGNOSTIC</div><h2 style="font-size:19px;margin:8px 0 5px">Test an application endpoint</h2><p class="lead" style="font-size:12px">Run a browser-origin check and capture measurable timing where the browser exposes it. A CORS error is reported as inconclusive, not as proof of downtime or a proxy block.</p>
+<div class="target-row"><input id="targetUrl" type="url" placeholder="https://application.example.com" autocomplete="url"><button id="runCheck">Run quick check</button><button id="openTarget" class="secondary">Open target</button></div><div id="quickStatus" class="statusline" aria-live="polite">Ready. Enter a full HTTP or HTTPS URL.</div>
+<div class="metrics"><div class="metric"><span>HTTP status</span><b id="mStatus">—</b></div><div class="metric"><span>Elapsed</span><b id="mElapsed">—</b></div><div class="metric"><span>Redirected</span><b id="mRedirect">—</b></div><div class="metric"><span>Resource entries</span><b id="mResources">—</b></div></div></section>
+<aside class="panel"><div class="brand">SESSION / EVIDENCE</div><div class="score" style="margin-top:13px"><div class="score-ring" id="scoreValue">—</div><div><b id="scoreLabel">Not assessed</b><small id="scoreNote">Run a quick check to populate the session summary. This is a browser observation score, not a security rating.</small></div></div><div class="target-row"><button id="downloadReport" class="secondary" disabled>Export session JSON</button><button id="copyLog" class="secondary">Copy activity log</button><button id="clearSession" class="secondary">Clear session</button></div><div class="statusline" id="sessionCount">0 diagnostic events in this browser session.</div></aside>
+</div>
+<div class="section-title"><h2>Diagnostic workflow</h2><p>Choose the evidence source that matches the failure</p></div>
+<section class="tools">
+<article class="tool"><span class="tag">02 / Browser & URL</span><h3>URL Troubleshooter</h3><p>Existing URL test workflow, browser fetch observations, timing log, open-in-tab and local Chrome extension network capture.</p><a href="../troubleshoot.html">Open URL Troubleshooter</a></article>
+<article class="tool"><span class="tag">03 / Network capture</span><h3>Chrome Developer Network Inspector</h3><p>Capture requests, HTTP errors, redirects, failures, DNS/TCP/TLS timing where exposed and sanitized HAR/JSON export using the approved extension.</p><a href="../troubleshoot.html#developerMode">Open Network Inspector</a><a class="alt" href="https://github.com/ajitsanehi100-svg/website-livecheck/releases/download/extension-v2.2.0/AISecure-ZTSA-Chrome-Extension.zip">Download extension v2.2.0</a></article>
+<article class="tool"><span class="tag">04 / Log correlation</span><h3>WAF · IIS · SQL Deep Diagnostics</h3><p>Analyze WAF/gateway CSV, IIS W3C logs, SQL DMV snapshots and application/event exports. Detect slow requests, 5xx, blockers and wait indicators locally.</p><a href="../deep-diagnostics.html">Open Evidence Analyzer</a></article>
+<article class="tool"><span class="tag">05 / Private servers</span><h3>Live IIS / SQL Monitor</h3><p>Review authorized outbound-only agent telemetry for CPU, memory, disk, IIS state, SQL connectivity, active requests and selected wait counters.</p><a href="../live-monitor.html">Open Live Monitor</a><a class="alt" href="../agent/README.md">Agent deployment guide</a></article>
+<article class="tool"><span class="tag">06 / Windows collection</span><h3>IIS & Network Collector</h3><p>Download the read-only Windows collector for local service state, network checks, selected events and performance counters.</p><a href="Collect-IIS-Network.ps1" download>Download PowerShell collector</a><a class="alt" href="README.md">Collection instructions</a></article>
+<article class="tool"><span class="tag">07 / Database collection</span><h3>SQL Active Requests</h3><p>Read-only SQL DMV query for active requests, wait types, blocking IDs, elapsed time, resource details and waiting tasks.</p><a href="SQL-Active-Requests.sql" download>Download SQL query</a><a class="alt" href="README.md">Collection instructions</a></article>
 </section>
-
-<div class="section-head"><h2>Included diagnostic capabilities</h2><p>What the current tools can inspect</p></div>
-<section class="feature-list">
-<div class="feature"><b>URL and browser reachability</b>Browser fetch and timing observations, open-in-tab workflow and diagnostic event log.</div>
-<div class="feature"><b>Network request inspection</b>HTTP methods/statuses, redirects, failed requests, blocked reasons, DNS/connect/TLS timing when Chrome reports it.</div>
-<div class="feature"><b>Evidence correlation</b>WAF failures against nearby slow IIS records, with timestamp and URI context where available.</div>
-<div class="feature"><b>IIS troubleshooting</b>Slow requests, HTTP 5xx and Win32 status 64/995 indicators.</div>
-<div class="feature"><b>SQL troubleshooting</b>Blocking IDs, PAGEIOLATCH, PAGELATCH and parallelism wait indicators from uploaded snapshots.</div>
-<div class="feature"><b>Private monitoring</b>Outbound-only agent telemetry for CPU, memory, disk, IIS and SQL health when cloud prerequisites are configured.</div>
-<div class="feature"><b>Export and reporting</b>Diagnostic JSON, sanitized HAR/JSON and source CSV exports where supported by each tool.</div>
-<div class="feature"><b>Privacy controls</b>Log-file analysis runs in the browser; network capture remains local to Chrome. Review and sanitize exports before sharing.</div>
-</section>
-
-<div class="section-head"><h2>Recommended workflow</h2><p>Start with the least invasive check</p></div>
-<section class="steps">
-<ol>
-<li>Start with <b>URL Troubleshooter</b> to establish browser-visible behavior and reproduce the issue.</li>
-<li>If request-level detail is needed, install/enable the approved AISecureCloud Chrome extension and run <b>Developer Network Inspector</b>. Export HAR/JSON only after reviewing it for internal URLs and sensitive values.</li>
-<li>For 502/503/504 or slow application responses, collect matching WAF, IIS and SQL evidence and use <b>Deep Diagnostics</b> to correlate the same UTC time window.</li>
-<li>For ongoing private-server health, configure the Cloudflare D1/API prerequisites and deploy the approved <b>outbound-only Windows agent</b>. Do not expose SQL 1433 or RDP to the internet.</li>
-</ol>
-</section>
-
-<section class="notice"><b>Important interpretation and deployment limits:</b> A browser fetch failure is not proof of a ZTSA block; correlate with proxy logs. A single SQL DMV snapshot is not proof of a sustained bottleneck. A public Cloudflare page cannot directly inspect a private server without an explicitly configured, authenticated telemetry path. Private Live Monitor will not work until its D1 binding, migration and production secrets are configured.</section>
-<footer>AISecureCloud Diagnostics Center · Existing auditor, troubleshooting, evidence-analysis and monitoring tools are linked without replacing their workflows.</footer>
-</main>
-</body>
-</html>
+<div class="section-title"><h2>Session checks</h2><p>Evidence captured by this command center</p></div>
+<section class="panel"><div class="checks" id="checkGrid">
+<div class="check"><b><i class="dot"></i>URL validation</b><span>Waiting for target input.</span></div><div class="check"><b><i class="dot"></i>Browser HTTP fetch</b><span>Not run.</span></div><div class="check"><b><i class="dot"></i>Browser timing</b><span>Not run.</span></div><div class="check"><b><i class="dot"></i>Redirect observation</b><span>Not run.</span></div><div class="check"><b><i class="dot"></i>Resource timing</b><span>Not run.</span></div><div class="check"><b><i class="dot"></i>Private infrastructure</b><span>Requires the authorized collector or configured live agent.</span></div></div>
+<div class="notice"><b>Interpretation boundary:</b> Browser JavaScript cannot independently prove DNS resolution, TCP reachability, certificate-chain validity or a ZTSA policy verdict. Cross-origin CORS restrictions can hide a successful server response. Use the local Chrome Network Inspector and correlate with Forcepoint/Trend Micro ZTSA logs. SQL/IIS findings require sanitized evidence from authorized systems.</div></section>
+<div class="section-title"><h2>Activity log</h2><p>Stored in this page's memory only</p></div><section class="panel"><div id="activityLog" class="log" aria-live="polite">No activity yet.</div></section>
+</main><footer>AISecureCloud Diagnostics Command Center · Browser checks run locally · Existing evidence analyzers retain their own workflows.</footer>
+<script src="command-center.js"></script>
+</body></html>

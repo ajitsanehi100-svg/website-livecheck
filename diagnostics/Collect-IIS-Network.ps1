@@ -54,11 +54,11 @@ $systemEvents = foreach ($provider in @("Schannel","Service Control Manager","Tc
 }
 $systemEvents | Export-Csv -NoTypeInformation -Encoding UTF8 (Join-Path $OutputDirectory "system-events.csv")
 $counters = @(
-  "\\Process(w3wp*)\\% Processor Time",
-  "\\Process(w3wp*)\\Private Bytes",
-  "\\Process(w3wp*)\\Thread Count",
-  "\\Web Service(_Total)\\Current Connections",
-  "\\ASP.NET\\Requests Queued"
+  "\Process(w3wp*)\% Processor Time",
+  "\Process(w3wp*)\Private Bytes",
+  "\Process(w3wp*)\Thread Count",
+  "\Web Service(_Total)\Current Connections",
+  "\ASP.NET\Requests Queued"
 )
 foreach ($counter in $counters) {
   try {

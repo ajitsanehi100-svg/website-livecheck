@@ -24,7 +24,7 @@ h2{font-size:17px;margin:0 0 12px}.actions{display:flex;gap:8px;flex-wrap:wrap}
 <header><h1>URL Troubleshooting</h1><p>DNS, HTTP reachability, browser timing, TLS observations and diagnostic evidence</p></header>
 <main>
 <section class="panel">
-<div class="notice"><b>Scope:</b> This cloud-only test can check HTTP reachability from the diagnostic service and browser-visible timing. Browser JavaScript cannot read another tab's DevTools console/network log or inspect certificate chains. Those require a locally approved Chrome CDP helper. Results below clearly distinguish measured data from unavailable browser details.</div>
+<div class="notice"><b>Scope:</b> This cloud-only test can check HTTP reachability from the diagnostic service and browser-visible timing. Browser JavaScript cannot read another tab's DevTools console/network log or inspect certificate chains. Those are available in the local Chrome extension's Developer Mode Network Inspector below. The extension uses Chrome DevTools Protocol locally; Chrome will show a debugger permission warning. Results clearly distinguish measured data from unavailable details.</div>
 </section>
 <section class="panel">
 <h2>Test a URL</h2>
@@ -41,6 +41,18 @@ h2{font-size:17px;margin:0 0 12px}.actions{display:flex;gap:8px;flex-wrap:wrap}
 <div class="result"><b>DNS / TCP</b><span class="muted">Requires approved diagnostic backend</span></div>
 <div class="result"><b>Console / DevTools traffic</b><span class="muted">Requires local Chrome CDP helper</span></div>
 </div>
+</section>
+
+<section class="panel" id="developerMode">
+  <h2>Developer Mode · Chrome Network Inspector</h2>
+  <p class="muted">Capture real requests from this Chrome browser after URL troubleshooting. Includes DNS, TCP connect, TLS, request/response status, redirects, blocked/failed requests, remote IP and HAR 1.2 export. Requires the AISecureCloud Chrome extension with Developer Mode permission.</p>
+  <div class="row"><button id="networkCapture">Run Developer Network Test</button><button id="stopNetwork" class="secondary" disabled>Stop capture</button><button id="exportHar" class="secondary" disabled>Export HAR</button><button id="exportNetworkJson" class="secondary" disabled>Export Network JSON</button></div>
+  <p class="muted" id="networkStatus" aria-live="polite">Ready. Run the regular URL diagnostics first, then start the local network capture.</p>
+  <div class="grid" id="networkMetrics">
+    <div class="result"><b>Requests</b><span class="muted">—</span></div><div class="result"><b>HTTP errors</b><span class="muted">—</span></div><div class="result"><b>Failed / blocked</b><span class="muted">—</span></div><div class="result"><b>Redirects</b><span class="muted">—</span></div>
+  </div>
+  <div style="overflow:auto;max-height:460px;margin-top:12px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>Type</th><th>Method</th><th>Status</th><th>Domain / URL</th><th>DNS</th><th>Connect</th><th>TLS</th><th>Result</th></tr></thead><tbody id="networkRows"><tr><td colspan="8" class="muted">No capture yet.</td></tr></tbody></table></div>
+  <p class="muted">Privacy: capture stays in local Chrome memory and is not uploaded to the cloud. HAR export excludes cookies, authorization headers, request/response bodies and common secret query parameters. Review exported files before sharing.</p>
 </section>
 <section class="panel">
 <div class="row" style="justify-content:space-between"><h2 style="margin:0">Live diagnostic log</h2><div class="actions"><button class="secondary" id="copy">Copy logs</button><button class="secondary" id="download">Download JSON</button></div></div>

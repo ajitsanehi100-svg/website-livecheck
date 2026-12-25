@@ -6,6 +6,8 @@ let activeItem = null;
 let inspectTimer = null;
 let resultSavedForActive = false;
 let closeTimer = null;
+let activeOpenedAt = null;
+let activeLoadedAt = null;
 chrome.storage.local.get(["tabLifetimeMs"]).then(v => { if (Number.isFinite(v.tabLifetimeMs)) tabLifetimeMs = Math.max(0, Math.min(60000, v.tabLifetimeMs)); });
 const MAX_WAIT_MS = 18000;
 let tabLifetimeMs = 10000;
@@ -36,13 +38,22 @@ async function notify(item, status, detail) {
   }
 }
 
-async function saveResult(status, detail) {
+async function saveResult(status, detail, pageEvidence = {}) {
   if (!activeItem || resultSavedForActive) return;
   resultSavedForActive = true;
   const data = await chrome.storage.local.get(["items"]);
   const items = data.items || [];
   const idx = items.findIndex(x => String(x.id) === String(activeItem.id));
-  const updated = {...activeItem, status, detail, timestamp:new Date().toISOString()};
+  const inspectedAt = new Date().toISOString();
+  const updated = {...activeItem, status, detail, timestamp:inspectedAt, evidence:{
+    title:pageEvidence.title||"Not available", finalUrl:pageEvidence.url||activeItem.url,
+    pageTextLength:Number(pageEvidence.pageTextLength)||0, blockPhraseMatched:!!pageEvidence.blockPhraseMatched,
+    openedAt:activeOpenedAt, loadedAt:activeLoadedAt, inspectedAt,
+    httpStatus:"Not captured by DOM inspection", dnsMs:null, tcpMs:null, tlsMs:null,
+    tlsStatus:"Use Developer Mode network capture",
+    policyVerdict:"Best-effort page-text detection; verify against gateway/proxy logs",
+    closeAfterSeconds:tabLifetimeMs/1000
+  }};
   if (idx >= 0) items[idx] = {...items[idx], ...updated};
   else items.push(updated); // Include manually entered URLs in the dashboard report.
   await chrome.storage.local.set({items});
@@ -51,6 +62,10 @@ async function saveResult(status, detail) {
   // At 0 seconds, close as soon as the result has been saved.
   if (tabLifetimeMs === 0) {
     void closeActiveTabAndContinue();
+  } else {
+    closeTimer = setTimeout(() => void closeActiveTabAndContinue(), tabLifetimeMs);
+    // Durable fallback if Chrome suspends the extension service worker.
+    void chrome.alarms.create(CLOSE_ALARM, {delayInMinutes:1});
   }
 }
 
@@ -68,15 +83,17 @@ async function inspectActive() {
     const page = out && out[0] ? out[0].result : null;
     if (!page) throw new Error("No readable page");
     const txt = ((page.title || "") + "\n" + (page.body || "")).slice(0,70000);
-    if (BLOCK_PATTERNS.some(rx => rx.test(txt))) {
-      await saveResult("BLOCKED","Recognized web-filter/block-page text detected. Verify against your organization's ZTSA block page.");
+    const matched = BLOCK_PATTERNS.some(rx => rx.test(txt));
+    const evidence = {title:page.title||"",url:page.url||activeItem.url,pageTextLength:(page.body||"").trim().length,blockPhraseMatched:matched};
+    if (matched) {
+      await saveResult("BLOCKED","Recognized web-filter/block-page text detected. Verify against your organization's ZTSA block page.",evidence);
     } else if ((page.body || "").trim().length > 30) {
-      await saveResult("ACCESS ALLOWED","Page content loaded and no configured block-page phrase was detected. This is a best-effort result, not a gateway policy log.");
+      await saveResult("ACCESS ALLOWED","Page content loaded and no configured block-page phrase was detected. This is a best-effort result, not a gateway policy log.",evidence);
     } else {
-      await saveResult("UNCONFIRMED","Page loaded without enough readable content to determine access.");
+      await saveResult("UNCONFIRMED","Page loaded without enough readable content to determine access.",evidence);
     }
   } catch(e) {
-    await saveResult("UNCONFIRMED","Chrome could not inspect page content (browser error, DNS/TLS/network failure, CAPTCHA or restricted page). Not proof of a policy block.");
+    await saveResult("UNCONFIRMED","Chrome could not inspect page content (browser error, DNS/TLS/network failure, CAPTCHA or restricted page). Not proof of a policy block.",{title:"Not available",url:activeItem?.url,pageTextLength:0,blockPhraseMatched:false});
   }
 }
 
@@ -107,6 +124,8 @@ async function testNext() {
     return;
   }
   activeItem = item;
+  activeOpenedAt = new Date().toISOString();
+  activeLoadedAt = null;
   resultSavedForActive = false;
   const url = /^https?:\/\//i.test(item.url) ? item.url : "https://" + item.url;
   try {
@@ -116,10 +135,7 @@ async function testNext() {
     inspectTimer = setTimeout(() => {
       if (activeTabId === tab.id && !resultSavedForActive) inspectActive();
     }, MAX_WAIT_MS);
-    // Use an alarm fallback only for non-zero durations. Zero closes in saveResult().
-    if (tabLifetimeMs > 0) {
-      await chrome.alarms.create(CLOSE_ALARM, {delayInMinutes: Math.max(0.5, tabLifetimeMs / 60000)});
-    }
+    // The configured tab lifetime starts after result capture, not at navigation start.
   } catch(e) {
     await saveResult("UNCONFIRMED","Chrome could not open this website.");
     // No tab was opened; move on after the selected interval.
@@ -134,6 +150,7 @@ chrome.alarms.onAlarm.addListener(alarm => {
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   if (tabId === activeTabId && changeInfo.status === "complete" && !resultSavedForActive) {
+    activeLoadedAt = new Date().toISOString();
     setTimeout(() => {
       if (activeTabId === tabId && !resultSavedForActive) inspectActive();
     }, 2200);
@@ -182,8 +199,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       await chrome.tabs.create({url:chrome.runtime.getURL("dashboard.html")});
       sendResponse({ok:true});
     } else if (msg.type === "GET_STATE") {
-      const s = await chrome.storage.local.get(["items","queue","running"]);
-      sendResponse({items:s.items||[],queue:s.queue||[],running:!!s.running});
+      const s = await chrome.storage.local.get(["items","queue","running","tabLifetimeMs"]);
+      sendResponse({items:s.items||[],queue:s.queue||[],running:!!s.running,activeUrl:activeItem?.url||null,tabLifetimeMs:Number.isFinite(s.tabLifetimeMs)?s.tabLifetimeMs:tabLifetimeMs});
     } else if (msg.type === "SET_ITEMS") {
       await chrome.storage.local.set({items:msg.items||[]});
       sendResponse({ok:true});

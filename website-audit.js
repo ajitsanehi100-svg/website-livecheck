@@ -35,6 +35,7 @@ function visitNext(){
 }
 function start(list){
  if(running)return;if(!list.length){$("runStatus").textContent="No URLs selected.";return}
+ list.forEach(x=>{if(!items.some(v=>String(v.id)===String(x.id))){items.push({...x,status:"NOT TESTED",detail:"Not tested yet",timestamp:""})}});save();render();
  popup=window.open("about:blank","aisecureWebsiteTestWindow");
  if(!popup){$("runStatus").textContent="Popup blocked. Allow pop-ups for this website, then click Live Test again.";return}
  running=true;queue=list.map(x=>({...x}));setControls();render();visitNext();

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AISecure ZTSA Live Website Access Auditor",
-  "version": "2.3.3",
-  "description": "ZTSA website auditor with local Chrome DevTools Protocol network diagnostics and HAR export.",
+  "version": "2.3.4",
+  "description": "Background-only website auditor controlled by the AISecure cloud website. No extension dashboard or popup.",
   "permissions": [
     "tabs",
     "storage",

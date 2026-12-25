@@ -11,12 +11,12 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const normalize=raw=>{let s=String(raw||"").trim();if(!s)return "";if(!/^https?:\/\//i.test(s))s="https://"+s;try{const u=new URL(s);return ["http:","https:"].includes(u.protocol)?u.href:""}catch(_){return ""}};
 const duration=()=>clamp($("tabDuration").value);
 function render(){
- const counts={"Total URLs":items.length,"VISITED":0,"OPEN FAILED":0,"NOT TESTED":0};
+ const counts={"Total URLs":items.length,"TESTING":0,"ACCESS ALLOWED":0,"BLOCKED":0,"UNCONFIRMED":0,"NOT TESTED":0};
  items.forEach(x=>{if(counts[x.status]!==undefined)counts[x.status]++});
  $("metrics").innerHTML=Object.entries(counts).map(([k,v])=>'<div class="metric"><strong>'+v+'</strong><span>'+k+'</span></div>').join("");
  const q=$("search").value.toLowerCase(),cat=$("categoryFilter").value,st=$("statusFilter").value;
  const visible=items.filter(x=>(!q||(x.name+" "+x.url+" "+x.category).toLowerCase().includes(q))&&(!cat||x.category===cat)&&(!st||x.status===st));
- $("rows").innerHTML=visible.map((x,i)=>'<tr><td><input type="checkbox" data-id="'+esc(x.id)+'" '+(selected.has(String(x.id))?"checked":"")+'></td><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.category)+'</td><td><a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.url)+'</a></td><td><span class="badge '+(x.status==="VISITED"?"allowed":x.status==="OPEN FAILED"?"blocked":"pending")+'">'+esc(x.status)+'</span></td><td>'+esc(x.detail||"")+(x.evidence?" · Title: "+esc(x.evidence.title||"N/A")+" · Final URL: "+esc(x.evidence.finalUrl||x.url)+" · Text chars: "+Number(x.evidence.pageTextLength||0):"")+(x.timestamp?" · "+new Date(x.timestamp).toLocaleString():"")+'</td></tr>').join("");
+ $("rows").innerHTML=visible.map((x,i)=>'<tr><td><input type="checkbox" data-id="'+esc(x.id)+'" '+(selected.has(String(x.id))?"checked":"")+'></td><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.category)+'</td><td><a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.url)+'</a></td><td><span class="badge '+(["VISITED","ACCESS ALLOWED"].includes(x.status)?"allowed":(["OPEN FAILED","BLOCKED"].includes(x.status)?"blocked":(x.status==="TESTING"?"testing":(x.status==="UNCONFIRMED"?"warning":"pending"))))+'">'+esc(x.status)+'</span></td><td>'+esc(x.detail||"")+(x.evidence?" · Title: "+esc(x.evidence.title||"N/A")+" · Final URL: "+esc(x.evidence.finalUrl||x.url)+" · Text chars: "+Number(x.evidence.pageTextLength||0):"")+(x.timestamp?" · "+new Date(x.timestamp).toLocaleString():"")+'</td></tr>').join("");
  $("rows").querySelectorAll("[data-id]").forEach(el=>el.onchange=()=>{const id=String(el.dataset.id);el.checked?selected.add(id):selected.delete(id)});
  $("checkAll").checked=visible.length>0&&visible.every(x=>selected.has(String(x.id)));
  const cats=[...new Set(items.map(x=>x.category||"Custom"))].sort(),prior=$("categoryFilter").value;
@@ -26,7 +26,7 @@ function render(){
 
 // Optional Chrome extension bridge. The website remains usable without the extension.
 const SITE_ORIGIN="https://websitelive.aisecureclouds.com";
-let extensionConnected=false,extensionVersion="",extensionPending=new Map();
+let extensionConnected=false,extensionVersion="",extensionPending=new Map(),extensionSyncTimer=null,extensionSyncBusy=false;
 function extensionRequest(type,payload={}){
  return new Promise(resolve=>{
   if(!extensionConnected){resolve({ok:false,error:"AISecure extension is not connected."});return}
@@ -37,13 +37,23 @@ function extensionRequest(type,payload={}){
  });
 }
 async function syncFromExtension(){
- const state=await extensionRequest("GET_STATE");
- if(!state.ok)return;
- if(Array.isArray(state.items)&&state.items.length){items=state.items;save()}
- else {await extensionRequest("SET_ITEMS",{items});}
- running=!!state.running;
- render();setControls();
- $("runStatus").textContent="AISecure Extension connected v"+extensionVersion+" · "+items.length+" URLs synced.";
+ if(extensionSyncBusy)return;
+ extensionSyncBusy=true;
+ try{
+  const state=await extensionRequest("GET_STATE");
+  if(!state.ok)return;
+  if(Array.isArray(state.items)&&state.items.length){items=state.items;save()}
+  else {await extensionRequest("SET_ITEMS",{items});}
+  running=!!state.running;
+  render();setControls();
+  $("runStatus").textContent="AISecure Extension connected v"+extensionVersion+" · "+items.length+" URLs · "+(running?"Live results syncing":"Ready");
+ }finally{extensionSyncBusy=false}
+}
+function startExtensionLiveSync(){
+ if(extensionSyncTimer)clearInterval(extensionSyncTimer);
+ void syncFromExtension();
+ // Pull extension-local results frequently so the existing table updates without a page refresh.
+ extensionSyncTimer=setInterval(()=>{if(extensionConnected)void syncFromExtension()},1200);
 }
 window.addEventListener("message",event=>{
  if(event.source!==window||event.origin!==SITE_ORIGIN)return;
@@ -52,7 +62,7 @@ window.addEventListener("message",event=>{
  if(msg.type==="READY"){
   extensionConnected=true;extensionVersion=msg.version||"";
   $("runStatus").textContent="AISecure Extension connected v"+extensionVersion+" · syncing results…";
-  void syncFromExtension();
+  startExtensionLiveSync();
  }else if(msg.type==="COMMAND_RESULT"&&msg.requestId){
   const resolve=extensionPending.get(msg.requestId);
   if(resolve){extensionPending.delete(msg.requestId);resolve(msg)}
@@ -78,7 +88,7 @@ async function start(list){
   if(!setting.ok){$("runStatus").textContent=setting.error||"Could not configure extension.";return}
   const started=await extensionRequest("START_TEST",{items:list});
   if(!started.ok){$("runStatus").textContent=started.error||"Could not start extension test.";return}
-  running=true;setControls();$("runStatus").textContent="Extension test running · "+list.length+" URL(s) queued.";return;
+  running=true;setControls();startExtensionLiveSync();$("runStatus").textContent="Extension test running · "+list.length+" URL(s) queued · live row updates enabled.";return;
  }
  popup=window.open("about:blank","aisecureWebsiteTestWindow");
  if(!popup){$("runStatus").textContent="Popup blocked. Allow pop-ups for this website, then click Live Test again.";return}

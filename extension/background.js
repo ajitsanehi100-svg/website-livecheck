@@ -125,6 +125,14 @@ async function testNext() {
   }
   activeItem = item;
   activeOpenedAt = new Date().toISOString();
+  // Publish an immediate TESTING state so the website table reflects the active URL.
+  const liveState = await chrome.storage.local.get(["items"]);
+  const liveItems = liveState.items || [];
+  const liveIndex = liveItems.findIndex(x => String(x.id) === String(item.id));
+  const testingItem = {...item, status:"TESTING", detail:"Opening website in background tab; waiting for page load and inspection.", timestamp:activeOpenedAt};
+  if (liveIndex >= 0) liveItems[liveIndex] = {...liveItems[liveIndex], ...testingItem};
+  else liveItems.push(testingItem);
+  await chrome.storage.local.set({items:liveItems});
   activeLoadedAt = null;
   resultSavedForActive = false;
   const url = /^https?:\/\//i.test(item.url) ? item.url : "https://" + item.url;

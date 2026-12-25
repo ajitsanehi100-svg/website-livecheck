@@ -58,7 +58,8 @@ window.addEventListener("message",event=>{
   if(resolve){extensionPending.delete(msg.requestId);resolve(msg)}
  }
 });
-\nfunction setResult(item,status,detail){const x=items.find(v=>String(v.id)===String(item.id));if(!x)return;x.status=status;x.detail=detail;x.timestamp=new Date().toISOString();save();render()}
+
+function setResult(item,status,detail){const x=items.find(v=>String(v.id)===String(item.id));if(!x)return;x.status=status;x.detail=detail;x.timestamp=new Date().toISOString();save();render()}
 function setControls(){["testAll","testSelected","testCategory","testSpecific"].forEach(id=>{if($(id))$(id).disabled=running});$("stop").disabled=!running}
 function finish(message){if(timer)clearTimeout(timer);timer=null;running=false;current=null;try{if(popup&&!popup.closed)popup.close()}catch(_){}popup=null;queue=[];setControls();render();$("runStatus").textContent=message}
 function visitNext(){

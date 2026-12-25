@@ -224,8 +224,22 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   return true;
 });
 
-chrome.action.onClicked.addListener(() => {
-  chrome.tabs.create({url:chrome.runtime.getURL("dashboard.html")});
+// The toolbar icon is status-only: never open a dashboard or popup.
+chrome.action.onClicked.addListener(async () => {
+  const state = await chrome.storage.local.get(["running","queue","items"]);
+  const isRunning = !!state.running;
+  const remaining = (state.queue || []).length;
+  await chrome.action.setBadgeText({text:isRunning ? "RUN" : "IDLE"});
+  await chrome.action.setBadgeBackgroundColor({color:isRunning ? "#16803c" : "#64748b"});
+  await chrome.notifications.create("aisecure-extension-status", {
+    type:"basic",
+    iconUrl:"icon.png",
+    title:"AISecure Website Auditor",
+    message:isRunning
+      ? "Background testing is running. " + remaining + " URL(s) remain in the queue. Results are saved locally."
+      : "Background engine is ready. Add URLs and start a test from the AISecure website. No dashboard will open.",
+    priority:0
+  });
 });
 
 

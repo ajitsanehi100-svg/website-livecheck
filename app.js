@@ -38,16 +38,17 @@ async function runInChrome(list){
  $("extensionProgress").textContent="Sending "+list.length+" URL(s) to Chrome…";
  try{
   await extensionCommand("SET_ITEMS",{items:items.map(x=>({...x}))});
-  await extensionCommand("SET_TAB_DURATION",{seconds:10});
+  const duration=Number($("tabDuration")?.value??10);
+  await extensionCommand("SET_TAB_DURATION",{seconds:Math.max(0,Math.min(60,duration))});
   const started=await extensionCommand("START_TEST",{items:list.map(x=>({...x}))});
-  $("extensionProgress").textContent="Chrome test running: "+(started.total||list.length)+" URL(s). Keep Chrome open; results will sync back to this page.";
+  $("extensionProgress").textContent="Chrome test running: "+(started.total||list.length)+" URL(s). Tab close delay: "+duration+" second(s). Keep Chrome open; results will sync back to this page.";
   let finished=false,rounds=0;
   while(!finished&&rounds++<1800){
    await new Promise(resolve=>setTimeout(resolve,1500));
    const state=await extensionCommand("GET_STATE");
    const byUrl=new Map((state.items||[]).map(x=>[String(x.url||"").toLowerCase(),x]));
    let changed=false;
-   items=items.map(item=>{const result=byUrl.get(String(item.url||"").toLowerCase());if(!result||!result.timestamp)return item; if(item.status!==result.status||item.timestamp!==result.timestamp||item.detail!==result.detail){changed=true;return {...item,status:result.status,detail:result.detail,timestamp:result.timestamp};}return item;});
+   items=items.map(item=>{const result=byUrl.get(String(item.url||"").toLowerCase());if(!result||!result.timestamp)return item; if(item.status!==result.status||item.timestamp!==result.timestamp||item.detail!==result.detail){changed=true;return {...item,status:result.status,detail:result.detail,timestamp:result.timestamp,evidence:result.evidence||null};}return item;});
    if(changed){save();render();}
    finished=!state.running&&!(state.queue||[]).length;
    $("extensionProgress").textContent=finished?"Chrome browser test completed. Results synchronized to this page.":"Chrome is testing websites… "+(state.queue||[]).length+" queued.";

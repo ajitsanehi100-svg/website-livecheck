@@ -49,7 +49,7 @@ a{color:#175cd3;text-decoration:none}.notice{background:#fffaeb;border-left:4px 
 <header><h1>ZTSA Live Website Access Auditor</h1><p>Category-based website testing, bulk URL import, live result notifications and CSV reporting · one tab closes automatically after 1 minute</p></header>
 <main id="appMain" hidden>
 <section class="panel">
-<div class="notice"><b>Automatic tab handling:</b> Each website opens in a background tab, is inspected when loaded, then closes after the selected 0–60 seconds (default 10 seconds). At 0 seconds, it closes immediately after capturing the result. The next website opens after the current tab closes. <b>Important:</b> This checks loaded page text for recognizable block-page messages. ACCESS ALLOWED means content loaded without a detected block phrase; BLOCKED means a configured block phrase was detected. It is not a direct Trend Micro policy-log verdict. Add your organization's exact block-page wording to improve detection.</div>
+<div class="notice"><b>Standalone website testing:</b> Each selected URL opens in one dedicated testing window in sequence. The selected duration is the time between opening URLs. The window closes after the final URL. This website-only mode records that a URL was opened; it does not inspect cross-origin page content or determine ZTSA ALLOWED/BLOCKED policy. No Chrome extension or Cloudflare connection is required.</div>
 <div class="grid" id="metrics"></div>
 <div class="statusline" id="runStatus">Loading inventory…</div>
 <div class="controls">
@@ -60,7 +60,7 @@ a{color:#175cd3;text-decoration:none}.notice{background:#fffaeb;border-left:4px 
 <button id="testCategory">Live test current category</button>
 <button class="danger" id="stop">Stop test</button>
 <button class="secondary" id="reset">Reset results</button>
-<button class="secondary" id="export">Export results CSV</button>
+<button class="secondary" id="export">Export results CSV</button><button class="secondary" id="exportJson">Export JSON</button>
 </div>
 </section>
 <section class="panel">
@@ -98,7 +98,7 @@ a{color:#175cd3;text-decoration:none}.notice{background:#fffaeb;border-left:4px 
 <div class="controls">
 <input id="search" type="text" placeholder="Search URL, name or category" style="min-width:250px">
 <select id="categoryFilter"><option value="">All categories</option></select>
-<select id="statusFilter"><option value="">All results</option><option>NOT TESTED</option><option>ACCESS ALLOWED</option><option>BLOCKED</option><option>UNCONFIRMED</option></select>
+<select id="statusFilter"><option value="">All results</option><option>NOT TESTED</option><option>ACCESS ALLOWED</option><option>BLOCKED</option><option>UNCONFIRMED</option><option>VISITED</option><option>OPEN FAILED</option></select>
 <button class="secondary" id="selectVisible">Select visible</button>
 <button class="secondary" id="clearSelection">Clear selection</button>
 </div>
@@ -111,5 +111,5 @@ a{color:#175cd3;text-decoration:none}.notice{background:#fffaeb;border-left:4px 
 </main>
 <script src="auth.js"></script>
 
-<script src="dashboard.js"></script>
+<script src="website-audit.js"></script>
 </body></html>

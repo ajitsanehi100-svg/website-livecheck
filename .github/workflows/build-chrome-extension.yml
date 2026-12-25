@@ -37,7 +37,9 @@ jobs:
         run: |
           mkdir package
           cp extension/manifest.json extension/background.js extension/content.js package/
-          cp dashboard.html dashboard.js inventory.js style.css auth.js icon.png package/
+          cp icon.png package/
+          test ! -e package/dashboard.html
+          test ! -e package/dashboard.js
           (cd package && zip -r ../AISecure-ZTSA-Chrome-Extension.zip .)
       - name: Publish downloadable ZIP release
         uses: softprops/action-gh-release@v2

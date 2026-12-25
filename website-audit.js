@@ -23,7 +23,42 @@ function render(){
  $("categoryFilter").innerHTML='<option value="">All categories</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join("");$("categoryFilter").value=prior;
  $("runStatus").textContent=running?"Opening "+(current?.name||"next URL")+" · "+queue.length+" remaining":"Ready · "+items.length+" URLs loaded · "+selected.size+" selected.";
 }
-function setResult(item,status,detail){const x=items.find(v=>String(v.id)===String(item.id));if(!x)return;x.status=status;x.detail=detail;x.timestamp=new Date().toISOString();save();render()}
+
+// Optional Chrome extension bridge. The website remains usable without the extension.
+const SITE_ORIGIN="https://websitelive.aisecureclouds.com";
+let extensionConnected=false,extensionVersion="",extensionPending=new Map();
+function extensionRequest(type,payload={}){
+ return new Promise(resolve=>{
+  if(!extensionConnected){resolve({ok:false,error:"AISecure extension is not connected."});return}
+  const requestId="web-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
+  const timeout=setTimeout(()=>{extensionPending.delete(requestId);resolve({ok:false,error:"Extension did not respond. Check that it is enabled in Chrome."})},8000);
+  extensionPending.set(requestId,response=>{clearTimeout(timeout);resolve(response)});
+  window.postMessage({source:"ZTSA_WEBSITE",type,requestId,...payload},SITE_ORIGIN);
+ });
+}
+async function syncFromExtension(){
+ const state=await extensionRequest("GET_STATE");
+ if(!state.ok)return;
+ if(Array.isArray(state.items)&&state.items.length){items=state.items;save()}
+ else {await extensionRequest("SET_ITEMS",{items});}
+ running=!!state.running;
+ render();setControls();
+ $("runStatus").textContent="AISecure Extension connected v"+extensionVersion+" · "+items.length+" URLs synced.";
+}
+window.addEventListener("message",event=>{
+ if(event.source!==window||event.origin!==SITE_ORIGIN)return;
+ const msg=event.data||{};
+ if(msg.source!=="ZTSA_EXTENSION")return;
+ if(msg.type==="READY"){
+  extensionConnected=true;extensionVersion=msg.version||"";
+  $("runStatus").textContent="AISecure Extension connected v"+extensionVersion+" · syncing results…";
+  void syncFromExtension();
+ }else if(msg.type==="COMMAND_RESULT"&&msg.requestId){
+  const resolve=extensionPending.get(msg.requestId);
+  if(resolve){extensionPending.delete(msg.requestId);resolve(msg)}
+ }
+});
+\nfunction setResult(item,status,detail){const x=items.find(v=>String(v.id)===String(item.id));if(!x)return;x.status=status;x.detail=detail;x.timestamp=new Date().toISOString();save();render()}
 function setControls(){["testAll","testSelected","testCategory","testSpecific"].forEach(id=>{if($(id))$(id).disabled=running});$("stop").disabled=!running}
 function finish(message){if(timer)clearTimeout(timer);timer=null;running=false;current=null;try{if(popup&&!popup.closed)popup.close()}catch(_){}popup=null;queue=[];setControls();render();$("runStatus").textContent=message}
 function visitNext(){
@@ -33,9 +68,17 @@ function visitNext(){
  try{if(!popup||popup.closed)throw new Error("Testing window was closed.");popup.location.href=current.url;setResult(current,"VISITED","URL opened in the dedicated testing window. Page content and gateway policy were not inspected.");$("runStatus").textContent="Opened "+current.url+" · "+queue.length+" remaining.";timer=setTimeout(visitNext,duration()*1000)}
  catch(e){setResult(current,"OPEN FAILED",e.message||"Could not navigate testing window.");finish("Testing stopped: "+(e.message||"testing window unavailable")+". Allow pop-ups and retry.")}
 }
-function start(list){
+async function start(list){
  if(running)return;if(!list.length){$("runStatus").textContent="No URLs selected.";return}
  list.forEach(x=>{if(!items.some(v=>String(v.id)===String(x.id))){items.push({...x,status:"NOT TESTED",detail:"Not tested yet",timestamp:""})}});save();render();
+ if(extensionConnected){
+  const seconds=duration();
+  const setting=await extensionRequest("SET_TAB_DURATION",{seconds});
+  if(!setting.ok){$("runStatus").textContent=setting.error||"Could not configure extension.";return}
+  const started=await extensionRequest("START_TEST",{items:list});
+  if(!started.ok){$("runStatus").textContent=started.error||"Could not start extension test.";return}
+  running=true;setControls();$("runStatus").textContent="Extension test running · "+list.length+" URL(s) queued.";return;
+ }
  popup=window.open("about:blank","aisecureWebsiteTestWindow");
  if(!popup){$("runStatus").textContent="Popup blocked. Allow pop-ups for this website, then click Live Test again.";return}
  running=true;queue=list.map(x=>({...x}));setControls();render();visitNext();
@@ -44,18 +87,19 @@ $("testAll").onclick=()=>start(items);
 $("testSelected").onclick=()=>start(items.filter(x=>selected.has(String(x.id))));
 $("testCategory").onclick=()=>{const c=$("categoryFilter").value;if(!c){$("runStatus").textContent="Select a category first.";return}start(items.filter(x=>x.category===c))};
 $("testSpecific").onclick=()=>{const list=$("specificUrls").value.split(/\r?\n/).map(normalize).filter(Boolean).map((url,i)=>({id:"manual-"+Date.now()+"-"+i,name:new URL(url).hostname,category:"Custom",url}));start(list)};
-$("stop").onclick=()=>finish("Testing stopped by user. Testing window closed.");
-$("reset").onclick=()=>{if(running)finish("Testing stopped. Results reset.");items=items.map(x=>({...x,status:"NOT TESTED",detail:"Not tested yet",timestamp:""}));save();render()};
+$("stop").onclick=async()=>{if(extensionConnected){await extensionRequest("STOP_TEST");running=false;await syncFromExtension()}else finish("Testing stopped by user. Testing window closed.")};
+$("reset").onclick=async()=>{if(extensionConnected){await extensionRequest("CLEAR_RESULTS");await syncFromExtension()}else{if(running)finish("Testing stopped. Results reset.");items=items.map(x=>({...x,status:"NOT TESTED",detail:"Not tested yet",timestamp:""}));save();render()}};
 $("selectVisible").onclick=()=>{const q=$("search").value.toLowerCase(),c=$("categoryFilter").value,s=$("statusFilter").value;items.filter(x=>(!q||(x.name+" "+x.url+" "+x.category).toLowerCase().includes(q))&&(!c||x.category===c)&&(!s||x.status===s)).forEach(x=>selected.add(String(x.id)));render()};
 $("clearSelection").onclick=()=>{selected.clear();render()};
 $("checkAll").onchange=e=>{const q=$("search").value.toLowerCase(),c=$("categoryFilter").value,s=$("statusFilter").value;items.filter(x=>(!q||(x.name+" "+x.url+" "+x.category).toLowerCase().includes(q))&&(!c||x.category===c)&&(!s||x.status===s)).forEach(x=>e.target.checked?selected.add(String(x.id)):selected.delete(String(x.id)));render()};
 ["search","categoryFilter","statusFilter"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",render));
 $("tabDuration").innerHTML=[0,3,5,10,15,30,45,60].map(n=>'<option value="'+n+'">'+n+' seconds</option>').join("");$("tabDuration").value=String(clamp(localStorage.getItem(DURATION_KEY)??5));$("tabDuration").onchange=()=>localStorage.setItem(DURATION_KEY,String(duration()));
 function populateCategories(){const cats=[...new Set([...items.map(x=>x.category||"Custom"),"Custom"])].sort();["newCategory","importCategory"].forEach(id=>{$(id).innerHTML=cats.map(c=>'<option>'+esc(c)+'</option>').join("")})}
-$("addUrl").onclick=()=>{const url=normalize($("newUrl").value);if(!url){$("importStatus").textContent="Enter a valid HTTP/HTTPS URL.";return}if(items.some(x=>x.url.toLowerCase()===url.toLowerCase())){$("importStatus").textContent="Duplicate URL skipped.";return}items.push({id:Date.now(),name:$("newName").value.trim()||new URL(url).hostname,category:$("newCategory").value||"Custom",url,status:"NOT TESTED",detail:"Not tested yet",timestamp:""});$("newName").value=$("newUrl").value="";save();populateCategories();render()};
-$("fileImport").onchange=async e=>{const f=e.target.files[0];if(!f)return;const lines=(await f.text()).split(/\r?\n/).filter(Boolean),head=(lines[0]||"").split(/[\t,]/).map(x=>x.toLowerCase().replace(/"/g,"")),has=head.some(x=>/url|domain/.test(x));let added=0;for(const line of lines.slice(has?1:0)){const cols=line.split(/[\t,]/).map(x=>x.trim().replace(/^["']|["']$/g,"")),idx=has?head.findIndex(x=>/url|domain/.test(x)):0,url=normalize(cols[idx]);if(!url||items.some(x=>x.url.toLowerCase()===url.toLowerCase()))continue;const ni=head.findIndex(x=>x==="name"),ci=head.findIndex(x=>x==="category");items.push({id:Date.now()+added,name:has&&ni>=0&&cols[ni]?cols[ni]:new URL(url).hostname,category:has&&ci>=0&&cols[ci]?cols[ci]:$("importCategory").value||"Custom",url,status:"NOT TESTED",detail:"Not tested yet",timestamp:""});added++}save();populateCategories();render();$("importStatus").textContent="Imported "+added+" new URL(s).";e.target.value=""};
+$("addUrl").onclick=()=>{const url=normalize($("newUrl").value);if(!url){$("importStatus").textContent="Enter a valid HTTP/HTTPS URL.";return}if(items.some(x=>x.url.toLowerCase()===url.toLowerCase())){$("importStatus").textContent="Duplicate URL skipped.";return}items.push({id:Date.now(),name:$("newName").value.trim()||new URL(url).hostname,category:$("newCategory").value||"Custom",url,status:"NOT TESTED",detail:"Not tested yet",timestamp:""});$("newName").value=$("newUrl").value="";save();populateCategories();render();if(extensionConnected){void extensionRequest("ADD_ITEMS",{items:[items[items.length-1]]})}};
+$("fileImport").onchange=async e=>{const f=e.target.files[0];if(!f)return;const lines=(await f.text()).split(/\r?\n/).filter(Boolean),head=(lines[0]||"").split(/[\t,]/).map(x=>x.toLowerCase().replace(/"/g,"")),has=head.some(x=>/url|domain/.test(x));let added=0;for(const line of lines.slice(has?1:0)){const cols=line.split(/[\t,]/).map(x=>x.trim().replace(/^["']|["']$/g,"")),idx=has?head.findIndex(x=>/url|domain/.test(x)):0,url=normalize(cols[idx]);if(!url||items.some(x=>x.url.toLowerCase()===url.toLowerCase()))continue;const ni=head.findIndex(x=>x==="name"),ci=head.findIndex(x=>x==="category");items.push({id:Date.now()+added,name:has&&ni>=0&&cols[ni]?cols[ni]:new URL(url).hostname,category:has&&ci>=0&&cols[ci]?cols[ci]:$("importCategory").value||"Custom",url,status:"NOT TESTED",detail:"Not tested yet",timestamp:""});added++}save();populateCategories();render();if(extensionConnected){void extensionRequest("SET_ITEMS",{items})}$("importStatus").textContent="Imported "+added+" new URL(s).";e.target.value=""};
 $("export").onclick=()=>{const rows=[["Name","Category","URL","Result","Details","Timestamp"],...items.map(x=>[x.name,x.category,x.url,x.status,x.detail,x.timestamp])],csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),a=document.createElement("a"),u=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));a.href=u;a.download="AISecure_Website_Visit_Report.csv";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $("exportJson").onclick=()=>{const a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(items,null,2)],{type:"application/json"}));a.href=u;a.download="AISecure_Website_Visit_Report.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $("openNext").onclick=()=>start(items.filter(x=>x.status==="NOT TESTED").slice(0,1));
 populateCategories();setControls();render();
+window.setInterval(()=>{if(extensionConnected&&!document.hidden)void syncFromExtension()},2500);
 })();

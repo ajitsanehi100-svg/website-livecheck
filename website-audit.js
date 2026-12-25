@@ -36,6 +36,18 @@ function extensionRequest(type,payload={}){
   window.postMessage({source:"ZTSA_WEBSITE",type,requestId,...payload},SITE_ORIGIN);
  });
 }
+let lastCloudSignature="";
+async function saveAuditResultsToCloud(list){
+ const signature=JSON.stringify(list);
+ if(signature===lastCloudSignature)return {ok:true,unchanged:true};
+ try{
+  const response=await fetch("/api/audit/results",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({workspace:"public",items:list})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+  lastCloudSignature=signature;
+  return {ok:true,count:data.saved||0};
+ }catch(error){return {ok:false,error:error?.message||"Cloud sync failed"}}
+}
 async function syncFromExtension(){
  if(extensionSyncBusy)return;
  extensionSyncBusy=true;
@@ -46,7 +58,8 @@ async function syncFromExtension(){
   else {await extensionRequest("SET_ITEMS",{items});}
   running=!!state.running;
   render();setControls();
-  $("runStatus").textContent="AISecure Extension connected v"+extensionVersion+" · "+items.length+" URLs · "+(running?"Live results syncing":"Ready");
+  const cloud=await saveAuditResultsToCloud(items);
+  $("runStatus").textContent="AISecure Extension connected v"+extensionVersion+" · "+items.length+" URLs · "+(running?"Live results syncing":"Ready")+" · "+(cloud.ok?"Cloud D1 synced":("D1 sync error: "+cloud.error));
  }finally{extensionSyncBusy=false}
 }
 function startExtensionLiveSync(){

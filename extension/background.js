@@ -203,9 +203,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       await chrome.storage.local.set({queue:[],running:false});
       // The active test tab follows the selected close-after-result duration.
       sendResponse({ok:true});
-    } else if (msg.type === "OPEN_DASHBOARD") {
-      await chrome.tabs.create({url:chrome.runtime.getURL("dashboard.html")});
-      sendResponse({ok:true});
     } else if (msg.type === "GET_STATE") {
       const s = await chrome.storage.local.get(["items","queue","running","tabLifetimeMs"]);
       sendResponse({items:s.items||[],queue:s.queue||[],running:!!s.running,activeUrl:activeItem?.url||null,tabLifetimeMs:Number.isFinite(s.tabLifetimeMs)?s.tabLifetimeMs:tabLifetimeMs});

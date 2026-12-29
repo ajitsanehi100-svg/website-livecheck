@@ -1,125 +1,38 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZTSA Live Website Access Auditor</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AISecure · Website Access Test</title>
 <style>
-:root{font-family:Arial,sans-serif;color:#172b4d;background:#f3f6fa}
-*{box-sizing:border-box}body{margin:0}header{background:#17365d;color:white;padding:20px 26px}
-header h1{margin:0 0 5px;font-size:23px}header p{margin:0;color:#dbeafe}
-main{max-width:1500px;margin:18px auto;padding:0 18px 35px}
-.panel{background:white;border:1px solid #dce3ec;border-radius:10px;padding:15px;margin-bottom:15px}
-.controls{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
-button,select,input,textarea{font:inherit}button{border:0;border-radius:7px;padding:9px 13px;background:#175cd3;color:white;cursor:pointer}
-button.secondary{background:#e8eef6;color:#17365d;border:1px solid #cbd5e1}
-button.danger{background:#b42318}button:disabled{opacity:.5;cursor:not-allowed}
-select,input[type=text],input[type=url]{padding:8px;border:1px solid #cbd5e1;border-radius:6px}
-textarea{width:100%;min-height:85px;border:1px solid #cbd5e1;border-radius:7px;padding:9px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-top:12px}
-.metric{background:#f8fafc;border:1px solid #e5eaf0;border-radius:8px;padding:10px}
-.metric strong{display:block;font-size:22px}.metric span{font-size:12px;color:#667085}
-table{width:100%;border-collapse:collapse}th,td{padding:9px 8px;border-bottom:1px solid #e7ebf0;text-align:left;font-size:13px}
-th{position:sticky;top:0;background:#f8fafc;z-index:1}.tablewrap{overflow:auto;max-height:580px;border:1px solid #e3e8ef;border-radius:8px}
-.badge{font-weight:bold;border-radius:5px;padding:4px 7px;display:inline-block;white-space:nowrap}
-.allowed{color:#067647;background:#ecfdf3}.blocked{color:#b42318;background:#fef3f2}.unknown{color:#b54708;background:#fffaeb}.pending{color:#475467;background:#f2f4f7}
-small,.muted{color:#667085}.statusline{font-size:13px;padding:8px 0}
-a{color:#175cd3;text-decoration:none}.notice{background:#fffaeb;border-left:4px solid #f79009;padding:10px 12px;border-radius:5px;color:#7a2e0e}
-#keyGate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,25,47,.96)}
-#keyCard{width:min(420px,100%);background:#fff;border-radius:14px;padding:26px;box-shadow:0 18px 55px rgba(0,0,0,.35);text-align:center}
-#keyCard h2{margin:0 0 8px;color:#17365d}#keyCard p{color:#667085;font-size:14px}
-#accessKey{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;margin:10px 0}
-#keyError{min-height:20px;color:#b42318;font-size:13px}
-@media(max-width:700px){header h1{font-size:19px}th{position:static}}
-
-/* Single-page URL intelligence report */
-.report-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,.8fr);gap:14px;align-items:stretch}.report-score{border:1px solid #dce3ec;border-radius:12px;padding:18px;background:linear-gradient(135deg,#f8fbff,#eef4ff);display:flex;align-items:center;gap:18px}.score-ring{width:112px;height:112px;flex:0 0 112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#16a36a var(--score,0%),#e2e8f0 0);position:relative}.score-ring:before{content:"";position:absolute;inset:9px;background:#fff;border-radius:50%}.score-ring strong{position:relative;font-size:28px;color:#172b4d}.report-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.report-kpi{padding:12px;border:1px solid #e5eaf0;border-radius:9px;background:#fff}.report-kpi b{display:block;font-size:16px;margin-bottom:4px}.report-kpi span{font-size:12px;color:#667085}.report-findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px;margin-top:12px}.report-finding{border:1px solid #e5eaf0;border-left:4px solid #64748b;border-radius:8px;padding:11px;background:#fff}.report-finding.warn{border-left-color:#d97706}.report-finding.bad{border-left-color:#dc2626}.report-finding.good{border-left-color:#16a36a}.report-finding b{display:block;margin-bottom:4px}.provider-links{display:flex;gap:8px;flex-wrap:wrap}.provider-links a{border:1px solid #cbd5e1;border-radius:7px;padding:8px 10px;background:#f8fafc;font-size:12px;font-weight:600}.report-muted{font-size:12px;color:#667085;line-height:1.5}.report-input{display:flex;gap:8px;flex-wrap:wrap}.report-input input{flex:1;min-width:220px;padding:11px;border:1px solid #cbd5e1;border-radius:7px}@media(max-width:700px){.report-hero{grid-template-columns:1fr}.report-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style></head>
-<body>
-<div id="keyGate" role="dialog" aria-modal="true" aria-labelledby="keyTitle"
-     style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,25,47,.97)">
-  <div id="keyCard" style="width:min(420px,100%);background:#fff;border-radius:14px;padding:26px;box-shadow:0 18px 55px rgba(0,0,0,.35);text-align:center">
-    <h2 id="keyTitle">ZTSA Website Access Auditor</h2>
-    <p>Enter the authorized access key to open this security audit tool.</p>
-    <input id="accessKey" type="password" placeholder="Enter access key" autocomplete="off"
-           style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;margin:10px 0" />
-    <button id="unlockBtn" type="button"
-            style="display:block;width:100%;padding:12px;border:0;border-radius:7px;cursor:pointer">
-      Unlock Auditor
-    </button>
-    <div id="keyError" role="alert" aria-live="assertive"
-         style="display:block;min-height:20px;color:#b42318;font-size:13px;margin-top:10px"></div>
-    <small>Developed by Ajit Pal</small>
-  </div>
-</div>
-<header><h1>ZTSA Live Website Access Auditor</h1><p>Category-based website testing, bulk URL import, live result notifications and CSV reporting · one tab closes automatically after 1 minute</p></header>
+:root{font-family:Inter,Segoe UI,Arial,sans-serif;color:#182b49;background:#f3f6fb;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb}header{position:sticky;top:0;z-index:20;background:#102c50;color:#fff;padding:12px 22px;box-shadow:0 2px 10px #102c5022}
+header .headrow{max-width:1600px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header h1{font-size:19px;margin:0 0 3px}header p{font-size:12px;margin:0;color:#cbdaf0}
+main{max-width:1600px;margin:12px auto;padding:0 14px 20px}.panel{background:#fff;border:1px solid #dce4ef;border-radius:11px;padding:13px;margin:0 0 11px;box-shadow:0 2px 8px #18315308}
+h2,h3{margin:0 0 8px}h2{font-size:16px}h3{font-size:14px}.muted,.report-muted{color:#64748b;font-size:12px;line-height:1.45}.toolbar,.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,input,select,textarea{font:inherit}button{border:0;border-radius:7px;padding:9px 12px;background:#155eef;color:white;font-weight:650;cursor:pointer}button.secondary{background:#edf2f8;color:#183153;border:1px solid #d2dbe7}button.danger{background:#c43232}button:disabled{opacity:.5;cursor:not-allowed}
+input[type=text],input[type=url],select,textarea{border:1px solid #cbd5e1;border-radius:7px;padding:9px;background:#fff;color:#182b49}input[type=text],input[type=url]{min-width:190px}textarea{width:100%;min-height:76px;resize:vertical}
+.topgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(290px,.8fr);gap:11px}.quickarea{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:stretch}.quickarea textarea{min-height:88px}.quickarea button{min-width:145px}
+.metricgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:9px 0}.metric{border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;padding:9px}.metric strong{display:block;font-size:19px}.metric span{font-size:11px;color:#64748b}
+.statusline{font-size:12px;color:#475569;padding-top:5px}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#liveResultsPanel{padding:0;overflow:hidden}.resultshead{background:#173f77;color:#fff;padding:12px 14px}.resultshead h2{margin:0}.resultshead p{font-size:11px;color:#dbeafe;margin:4px 0 0}
+.tablewrap{overflow:auto;max-height:48vh}table{width:100%;border-collapse:collapse;min-width:1020px}th,td{padding:9px 10px;border-bottom:1px solid #e7edf4;text-align:left;font-size:12px;vertical-align:top}th{position:sticky;top:0;background:#f5f8fc;z-index:2;color:#344767;font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+.badge{font-size:10px;font-weight:750;border-radius:5px;padding:4px 7px;display:inline-block;white-space:nowrap}.allowed{color:#067647;background:#ecfdf3}.blocked{color:#b42318;background:#fef3f2}.unknown{color:#a15c07;background:#fffaeb}.pending{color:#475467;background:#f2f4f7}
+.riskpill{font-weight:750;font-size:11px}.rep-links{display:flex;gap:5px;flex-wrap:wrap}.rep-links a{font-size:10px;font-weight:700;padding:4px 6px;border:1px solid #d6dfeb;border-radius:5px;background:#f8fafc;color:#155eef}.cell-detail{max-width:330px;color:#52627a;line-height:1.4;overflow-wrap:anywhere}
+details.panel{padding:0}details.panel>summary{cursor:pointer;list-style:none;padding:13px;font-weight:750}details.panel>summary::-webkit-details-marker{display:none}details.panel>summary:after{content:"＋";float:right;color:#64748b}details.panel[open]>summary:after{content:"−"}details .detailbody{padding:0 13px 13px}
+#keyGate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,25,47,.97)}#keyCard{width:min(420px,100%);background:#fff;border-radius:14px;padding:26px;box-shadow:0 18px 55px #0005;text-align:center}#keyCard h2{color:#17365d}#accessKey{width:100%;margin:10px 0}#keyError{min-height:20px;color:#b42318;font-size:13px}
+#urlReportOutput{margin-top:10px}.report-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(200px,.8fr);gap:10px}.report-score{display:flex;align-items:center;gap:15px;border:1px solid #dce4ef;border-radius:10px;padding:12px;background:#f6f9ff}.score-ring{width:84px;height:84px;flex:0 0 84px;border-radius:50%;display:grid;place-items:center;position:relative}.score-ring:before{content:"";position:absolute;inset:7px;background:#fff;border-radius:50%}.score-ring strong{position:relative;font-size:24px}.report-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}.report-kpi{padding:9px;border:1px solid #e5eaf0;border-radius:8px;background:#fff}.report-kpi b{display:block;font-size:12px;margin-bottom:3px}.report-kpi span{font-size:11px;color:#667085}.report-findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:7px;margin-top:8px}.report-finding{border:1px solid #e5eaf0;border-left:4px solid #64748b;border-radius:7px;padding:9px}.report-finding.warn{border-left-color:#d97706}.report-finding.bad{border-left-color:#dc2626}.report-finding.good{border-left-color:#16a36a}.provider-links{display:flex;gap:7px;flex-wrap:wrap}.provider-links a{border:1px solid #cbd5e1;border-radius:6px;padding:7px 9px;background:#f8fafc;font-size:11px;font-weight:650}
+@media(max-width:900px){.topgrid{grid-template-columns:1fr}.metricgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.tablewrap{max-height:55vh}}
+@media(max-width:600px){header{padding:10px 12px}main{padding:0 8px}.quickarea{grid-template-columns:1fr}.quickarea button{min-height:42px}.metricgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.report-hero{grid-template-columns:1fr}.report-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:10px}}
+</style></head><body>
+<div id="keyGate" role="dialog" aria-modal="true" aria-labelledby="keyTitle"><div id="keyCard"><h2 id="keyTitle">AISecure Website Access Test</h2><p class="muted">Enter the authorized access key to open the security workspace.</p><input id="accessKey" type="password" placeholder="Enter access key" autocomplete="off"><button id="unlockBtn" type="button" style="width:100%">Unlock Workspace</button><div id="keyError" role="alert"></div><small class="muted">Developed by Ajit Pal</small></div></div>
+<header><div class="headrow"><div><h1>AISecure · Website Access Test</h1><p>Browser access validation · URL risk indicators · reputation lookups · audit evidence</p></div><div class="controls"><span class="badge pending" id="extensionBadge">Checking extension…</span><a href="security-center.html" style="color:#fff;font-size:12px">Security Intelligence</a><a href="deep-diagnostics.html" style="color:#fff;font-size:12px">Deep Diagnostics</a></div></div></header>
 <main id="appMain" hidden>
-<section class="panel">
-<div class="notice"><b>Standalone website testing:</b> Each selected URL opens in one dedicated testing window in sequence. The selected duration is the time between opening URLs. The window closes after the final URL. This website-only mode records that a URL was opened; it does not inspect cross-origin page content or determine ZTSA ALLOWED/BLOCKED policy. No Chrome extension or Cloudflare connection is required.</div>
-<div class="grid" id="metrics"></div>
-<div class="statusline" id="runStatus">Loading inventory…</div>
-<div class="controls">
-<label for="tabDuration"><b>Tab open duration:</b>
-<select id="tabDuration"></select></label>
-<button id="testAll">Live test all URLs</button>
-<button id="testSelected">Live test selected</button>
-<button id="testCategory">Live test current category</button>
-<button class="danger" id="stop">Stop test</button>
-<button class="secondary" id="reset">Reset results</button>
-<button class="secondary" id="export">Export results CSV</button><button class="secondary" id="exportJson">Export JSON</button>
+<div class="topgrid">
+<section class="panel"><div class="sectionhead"><div><h2>Quick website test</h2><p class="muted">Enter one or multiple URLs. Results appear in the table below.</p></div><span class="badge pending">Live browser test</span></div><div class="quickarea"><textarea id="specificUrls" placeholder="https://example.com&#10;https://microsoft.com&#10;https://google.com"></textarea><button id="testSpecific" type="button">Start Testing</button></div><div class="statusline" id="specificStatus">One URL per line · HTTP/HTTPS only</div></section>
+<section class="panel"><h2>Website inventory · live testing</h2><div class="controls"><label class="muted" for="tabDuration">Tab duration</label><select id="tabDuration"></select><label class="muted" for="categoryFilter">Category</label><select id="categoryFilter"><option value="">All categories</option></select></div><div class="controls" style="margin-top:9px"><button id="testAll">Test all websites</button><button id="testSelected">Test selected</button><button id="testCategory">Test category</button><button class="danger" id="stop" disabled>Stop</button></div><div class="statusline" id="runStatus">Loading website inventory…</div></section>
 </div>
-</section>
-
-<section class="panel" id="urlIntelligencePanel">
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h2 style="margin:0 0 5px">URL Security Intelligence Report</h2><p class="muted" style="margin:0">Single-page assessment · URL risk indicators · browser test evidence · reputation-source shortcuts</p></div><span class="badge pending" id="reportStatus">Waiting for URL</span></div>
-  <div class="report-input" style="margin-top:14px"><input id="reportUrl" type="url" placeholder="Enter URL, e.g. https://example.com"><button id="analyzeUrlBtn" type="button">Generate URL report</button></div>
-  <div id="urlReportOutput" style="margin-top:14px" aria-live="polite"><p class="report-muted">Enter a URL to generate a preliminary local risk assessment. Live third-party reputation will be marked separately and will not be guessed.</p></div>
-</section>
-<section class="panel">
-<h3 style="margin:0 0 10px">URL Troubleshooting</h3>
-<p class="muted">Choose quick browser checks or deep infrastructure diagnostics with WAF, IIS, SQL Server and application-log correlation.</p>
-<div class="controls"><input id="troubleshootUrl" type="url" placeholder="https://example.com" style="min-width:280px"><button id="openTroubleshoot">Open URL Troubleshooter</button><a href="security-center.html" style="display:inline-block;padding:10px 14px;border-radius:7px;background:#b42318;color:white;font-weight:bold">AI Security & Attack Intelligence</a> <a href="deep-diagnostics.html" style="display:inline-block;padding:10px 14px;border-radius:7px;background:#0b7a53;color:white;font-weight:bold">Open Deep Diagnostics</a> <a href="live-monitor.html" style="display:inline-block;padding:10px 14px;border-radius:7px;background:#6b46c1;color:white;font-weight:bold">Private Live Monitor</a></div>
-</section>
-<section class="panel">
-<h3 style="margin:0 0 10px">Import URLs / add website</h3>
-<div class="controls">
-<label>Import CSV/TXT <input type="file" id="fileImport" accept=".csv,.txt,.tsv"></label>
-<label>Category for imported URLs <select id="importCategory"></select></label>
-</div>
-<p class="muted">CSV columns supported: URL/Domain, Name, Category. TXT: one URL or domain per line. Duplicate URLs are skipped.</p>
-<div class="controls">
-<input id="newName" type="text" placeholder="Website name">
-<input id="newUrl" type="url" placeholder="https://example.com" style="min-width:280px">
-<select id="newCategory"></select>
-<button id="addUrl">Add URL</button>
-</div>
-<p class="muted" id="importStatus"></p>
-</section>
-<section class="panel">
-<h3 style="margin:0 0 10px">URL-wise selection and live testing</h3>
-<p class="muted">Paste one or more exact URLs/domains below to test only those websites. You can also tick individual URL checkboxes in the results table and click “Live test selected”.</p>
-<textarea id="specificUrls" placeholder="https://chat.openai.com&#10;https://mail.google.com&#10;https://dropbox.com"></textarea>
-<div class="controls" style="margin-top:9px">
-<button id="testSpecific">Live test entered URLs</button>
-<button class="secondary" id="selectByUrl">Select matching inventory URLs</button>
-</div>
-<p class="muted" id="specificStatus"></p>
-</section>
-<section class="panel">
-<h3 style="margin:0 0 10px">Filter and select websites</h3>
-<div class="controls">
-<input id="search" type="text" placeholder="Search URL, name or category" style="min-width:250px">
-<select id="categoryFilter"><option value="">All categories</option></select>
-<select id="statusFilter"><option value="">All results</option><option>NOT TESTED</option><option>ACCESS ALLOWED</option><option>BLOCKED</option><option>UNCONFIRMED</option><option>VISITED</option><option>OPEN FAILED</option></select>
-<button class="secondary" id="selectVisible">Select visible</button>
-<button class="secondary" id="clearSelection">Clear selection</button>
-</div>
-<p class="muted">Categories include AI tools, Email, Online file sharing, Ads and tracking, Developer/code hosting, Social/communication, Storage/cloud, and sample suspicious/test domains. Import your own threat-intelligence URL list for current suspicious indicators.</p>
-</section>
-<section class="panel">
-<div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="checkAll"></th><th>#</th><th>Website</th><th>Category</th><th>URL</th><th>Live result</th><th>Details / timestamp</th></tr></thead><tbody id="rows"></tbody></table></div>
-</section>
-<section class="panel muted" style="text-align:right">Developed by Ajit Pal</section>
-</main>
-<script src="auth.js"></script>
-
-<script src="website-audit.js"></script>
-<script src="url-report.js"></script>
-</body></html>
+<section class="panel"><div class="sectionhead"><h2>Website test overview</h2><div class="controls"><button class="secondary" id="openNext">Test next untested</button><button class="secondary" id="reset">Reset results</button><button class="secondary" id="export">Export CSV</button><button class="secondary" id="exportJson">Export JSON</button></div></div><div class="metricgrid" id="metrics"></div></section>
+<section class="panel" id="urlIntelligencePanel"><div class="sectionhead"><div><h2>URL reputation & risk intelligence</h2><p class="muted">Choose a website from the test results or enter a URL for a detailed single-page assessment.</p></div><span class="badge pending" id="reportStatus">Waiting for URL</span></div><div class="controls"><input id="reportUrl" type="url" placeholder="Enter URL or domain" style="flex:1;min-width:230px"><button id="analyzeUrlBtn" type="button">Analyze URL</button></div><div id="urlReportOutput"><p class="muted">Risk score is a transparent local heuristic. Third-party reputation is shown as not checked until provider API integration is configured.</p></div></section>
+<section class="panel" id="liveResultsPanel"><div class="resultshead"><div class="sectionhead"><div><h2>Live Test Results</h2><p>Browser access status · URL risk score · reputation lookups · final URL and evidence</p></div><span id="resultCount" class="badge pending">0 results</span></div></div><div class="toolbar" style="padding:10px 12px"><input id="search" type="text" placeholder="Search website / URL / category"><select id="statusFilter"><option value="">All results</option><option>NOT TESTED</option><option>ACCESS ALLOWED</option><option>BLOCKED</option><option>UNCONFIRMED</option><option>VISITED</option><option>OPEN FAILED</option></select><button class="secondary" id="selectVisible">Select visible</button><button class="secondary" id="clearSelection">Clear selection</button></div><div class="tablewrap"><table><thead><tr><th><input type="checkbox" id="checkAll" aria-label="Select all visible websites"></th><th>Website / URL</th><th>Live result</th><th>Risk score</th><th>Reputation lookup</th><th>HTTP / page evidence</th><th>Tested at</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<details class="panel"><summary>Inventory management · Import / add websites</summary><div class="detailbody"><div class="controls"><label>Import CSV/TXT <input type="file" id="fileImport" accept=".csv,.txt,.tsv"></label><label>Category for imported websites <select id="importCategory"></select></label></div><p class="muted">CSV columns: URL/Domain, Name, Category. TXT: one URL per line. Duplicate URLs are skipped.</p><div class="controls"><input id="newName" type="text" placeholder="Website name"><input id="newUrl" type="url" placeholder="https://example.com"><select id="newCategory"></select><button id="addUrl">Add website</button></div><p id="importStatus" class="muted"></p></div></details>
+<details class="panel"><summary>Browser test settings & troubleshooting</summary><div class="detailbody"><p class="muted">Chrome extension performs background-tab inspection and recognizable block-page detection. Browser evidence is not a definitive gateway policy verdict.</p><div class="controls"><input id="troubleshootUrl" type="url" placeholder="https://example.com"><button id="openTroubleshoot" class="secondary">Open URL troubleshooter</button><a href="live-monitor.html">Private Live Monitor</a></div><p class="muted">If the extension is not detected, enable it in Chrome and refresh this page. Do not interpret an ordinary network error as a confirmed ZTSA block.</p></div></details>
+<footer class="muted" style="text-align:right;padding:8px">AISecure · Website Access Test · Developed by Ajit Pal</footer>
+</main><script src="auth.js"></script><script src="website-audit.js"></script><script src="url-report.js"></script></body></html>

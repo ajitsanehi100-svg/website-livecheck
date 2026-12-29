@@ -36,16 +36,20 @@ function extensionRequest(type,payload={}){
   window.postMessage({source:"ZTSA_WEBSITE",type,requestId,...payload},SITE_ORIGIN);
  });
 }
-let lastCloudSignature="";
+// Track each URL independently so one changed result does not rewrite the entire inventory.
+const lastCloudItemSignatures=new Map();
 async function saveAuditResultsToCloud(list){
- const signature=JSON.stringify(list);
- if(signature===lastCloudSignature)return {ok:true,unchanged:true};
+ const changed=list.filter(item=>{
+  const key=String(item.url||"").toLowerCase();
+  return key && lastCloudItemSignatures.get(key)!==JSON.stringify(item);
+ });
+ if(!changed.length)return {ok:true,unchanged:true};
  try{
-  const response=await fetch("/api/audit/results",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({workspace:"public",items:list})});
+  const response=await fetch("/api/audit/results",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({workspace:"public",items:changed})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-  lastCloudSignature=signature;
-  return {ok:true,count:data.saved||0};
+  for(const item of changed)lastCloudItemSignatures.set(String(item.url).toLowerCase(),JSON.stringify(item));
+  return {ok:true,count:data.saved||changed.length};
  }catch(error){return {ok:false,error:error?.message||"Cloud sync failed"}}
 }
 async function syncFromExtension(){
@@ -66,7 +70,7 @@ function startExtensionLiveSync(){
  if(extensionSyncTimer)clearInterval(extensionSyncTimer);
  void syncFromExtension();
  // Pull extension-local results frequently so the existing table updates without a page refresh.
- extensionSyncTimer=setInterval(()=>{if(extensionConnected)void syncFromExtension()},1200);
+ extensionSyncTimer=setInterval(()=>{if(extensionConnected&&!document.hidden)void syncFromExtension()},10000);
 }
 window.addEventListener("message",event=>{
  if(event.source!==window||event.origin!==SITE_ORIGIN)return;
@@ -125,5 +129,5 @@ $("export").onclick=()=>{const rows=[["Name","Category","URL","Result","Details"
 $("exportJson").onclick=()=>{const a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(items,null,2)],{type:"application/json"}));a.href=u;a.download="AISecure_Website_Visit_Report.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $("openNext").onclick=()=>start(items.filter(x=>x.status==="NOT TESTED").slice(0,1));
 populateCategories();setControls();render();
-window.setInterval(()=>{if(extensionConnected&&!document.hidden)void syncFromExtension()},2500);
+// A single 10-second timer in startExtensionLiveSync() handles extension polling.
 })();

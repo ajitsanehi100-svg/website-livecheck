@@ -171,22 +171,15 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 });
 
 chrome.tabs.onRemoved.addListener(tabId => {
-  if (tabId === activeTabId && activeItem) {
-    // If the user closes the test tab manually, record an unconfirmed result if needed,
-    // then continue without waiting for the one-minute timer.
-    (async()=>{
-      if (!resultSavedForActive) await saveResult("UNCONFIRMED","Test tab was closed manually before the result was captured.");
-      if (inspectTimer) clearTimeout(inspectTimer);
-      inspectTimer = null;
-      await chrome.alarms.clear(CLOSE_ALARM);
-      if (closeTimer) clearTimeout(closeTimer);
-      closeTimer = null;
-      activeTabId = null;
-      activeItem = null;
-      resultSavedForActive = false;
-      if (running) setTimeout(testNext, 500);
-    })();
-  }
+  if (tabId !== activeTabId || !activeItem) return;
+  // Route manual tab closure through the same guarded completion path as the
+  // timeout/alarm handlers. This prevents two callbacks advancing the queue.
+  (async()=>{
+    if (!resultSavedForActive) {
+      await saveResult("UNCONFIRMED","Test tab was closed manually before the result was captured.");
+    }
+    await closeActiveTabAndContinue();
+  })();
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {

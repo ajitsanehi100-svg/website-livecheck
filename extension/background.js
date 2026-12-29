@@ -6,6 +6,7 @@ let activeItem = null;
 let inspectTimer = null;
 let resultSavedForActive = false;
 let closeTimer = null;
+let closingActiveTab = false;
 let activeOpenedAt = null;
 let activeLoadedAt = null;
 chrome.storage.local.get(["tabLifetimeMs"]).then(v => { if (Number.isFinite(v.tabLifetimeMs)) tabLifetimeMs = Math.max(0, Math.min(60000, v.tabLifetimeMs)); });
@@ -98,6 +99,9 @@ async function inspectActive() {
 }
 
 async function closeActiveTabAndContinue() {
+  // Alarm, timeout and tab-removal callbacks can race; advance the queue once.
+  if (closingActiveTab) return;
+  closingActiveTab = true;
   const tabId = activeTabId;
   if (inspectTimer) clearTimeout(inspectTimer);
   inspectTimer = null;
@@ -110,6 +114,7 @@ async function closeActiveTabAndContinue() {
   if (tabId !== null) {
     try { await chrome.tabs.remove(tabId); } catch(e) {}
   }
+  closingActiveTab = false;
   if (running) setTimeout(testNext, 500);
 }
 

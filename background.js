@@ -6,6 +6,7 @@ let activeItem = null;
 let inspectTimer = null;
 let resultSavedForActive = false;
 let closeTimer = null;
+let closingActiveTab = false;
 chrome.storage.local.get(["tabLifetimeMs"]).then(v => { if (Number.isFinite(v.tabLifetimeMs)) tabLifetimeMs = Math.max(0, Math.min(60000, v.tabLifetimeMs)); });
 const MAX_WAIT_MS = 18000;
 let tabLifetimeMs = 10000;
@@ -81,6 +82,9 @@ async function inspectActive() {
 }
 
 async function closeActiveTabAndContinue() {
+  // Alarm, timer and tab-removal callbacks can race; close/advance only once.
+  if (closingActiveTab) return;
+  closingActiveTab = true;
   const tabId = activeTabId;
   if (inspectTimer) clearTimeout(inspectTimer);
   inspectTimer = null;
@@ -93,6 +97,7 @@ async function closeActiveTabAndContinue() {
   if (tabId !== null) {
     try { await chrome.tabs.remove(tabId); } catch(e) {}
   }
+  closingActiveTab = false;
   if (running) setTimeout(testNext, 500);
 }
 
@@ -116,9 +121,13 @@ async function testNext() {
     inspectTimer = setTimeout(() => {
       if (activeTabId === tab.id && !resultSavedForActive) inspectActive();
     }, MAX_WAIT_MS);
-    // Use an alarm fallback only for non-zero durations. Zero closes in saveResult().
+    // Chrome alarms have a 30-second minimum. Use a precise timer for shorter
+    // durations and retain the alarm as a service-worker suspension fallback.
     if (tabLifetimeMs > 0) {
       await chrome.alarms.create(CLOSE_ALARM, {delayInMinutes: Math.max(0.5, tabLifetimeMs / 60000)});
+      if (tabLifetimeMs < 30000) {
+        closeTimer = setTimeout(() => closeActiveTabAndContinue(), tabLifetimeMs);
+      }
     }
   } catch(e) {
     await saveResult("UNCONFIRMED","Chrome could not open this website.");

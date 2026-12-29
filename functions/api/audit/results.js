@@ -1,6 +1,14 @@
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}});
 const MAX_ITEMS=300,MAX_BODY=512000;
-async function ensureSchema(db){await db.prepare("CREATE TABLE IF NOT EXISTS audit_results (workspace_id TEXT NOT NULL,url_key TEXT NOT NULL,item_json TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(workspace_id,url_key))").run();}
+// Cloudflare Workers may serve many requests from one isolate. Cache schema readiness
+// so CREATE TABLE IF NOT EXISTS is not executed on every API request.
+let schemaReady=null;
+async function ensureSchema(db){
+ if(!schemaReady){
+  schemaReady=db.prepare("CREATE TABLE IF NOT EXISTS audit_results (workspace_id TEXT NOT NULL,url_key TEXT NOT NULL,item_json TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(workspace_id,url_key))").run().catch(error=>{schemaReady=null;throw error;});
+ }
+ await schemaReady;
+}
 function validItem(x){
  if(!x||typeof x!=="object"||typeof x.url!=="string"||x.url.length>2048)return false;
  try{const u=new URL(x.url);return (u.protocol==="http:"||u.protocol==="https:")&&typeof x.status==="string"&&x.status.length<=40;}catch{return false;}

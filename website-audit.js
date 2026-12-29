@@ -10,18 +10,31 @@ const save=()=>localStorage.setItem(STORE_KEY,JSON.stringify(items));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const normalize=raw=>{let s=String(raw||"").trim();if(!s)return "";if(!/^https?:\/\//i.test(s))s="https://"+s;try{const u=new URL(s);return ["http:","https:"].includes(u.protocol)?u.href:""}catch(_){return ""}};
 const duration=()=>clamp($("tabDuration").value);
+function websiteRisk(x){
+ let score=0,notes=[];let host="";try{const u=new URL(x.url);host=u.hostname.toLowerCase();if(u.protocol!=="https:"){score+=15;notes.push("HTTP only")}if(host.includes("xn--")){score+=25;notes.push("Punycode host")}if(/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host)){score+=20;notes.push("IP host")}if(new Set(["zip","mov","top","click","country","gq","tk","work","support","rest"]).has(host.split(".").pop())){score+=10;notes.push("Higher-abuse TLD")}if(/(login|verify|secure|account|wallet|password|payment|update|confirm)[-.]/i.test(host)){score+=12;notes.push("Sensitive wording")}if(u.href.length>180){score+=5;notes.push("Long URL")}}catch(_){}
+ if(x.status==="BLOCKED"){score+=35;notes.push("Block-page evidence")}if(x.status==="UNCONFIRMED"){score+=5;notes.push("Unconfirmed browser result")}
+ score=Math.min(100,score);return {score,level:score>=70?"HIGH":score>=35?"MEDIUM":score>=15?"LOW-MEDIUM":"LOW",notes};
+}
 function render(){
- const counts={"Total URLs":items.length,"TESTING":0,"ACCESS ALLOWED":0,"BLOCKED":0,"UNCONFIRMED":0,"NOT TESTED":0};
+ const counts={"Total websites":items.length,"TESTING":0,"ACCESS ALLOWED":0,"BLOCKED":0,"UNCONFIRMED":0,"NOT TESTED":0};
  items.forEach(x=>{if(counts[x.status]!==undefined)counts[x.status]++});
  $("metrics").innerHTML=Object.entries(counts).map(([k,v])=>'<div class="metric"><strong>'+v+'</strong><span>'+k+'</span></div>').join("");
  const q=$("search").value.toLowerCase(),cat=$("categoryFilter").value,st=$("statusFilter").value;
  const visible=items.filter(x=>(!q||(x.name+" "+x.url+" "+x.category).toLowerCase().includes(q))&&(!cat||x.category===cat)&&(!st||x.status===st));
- $("rows").innerHTML=visible.map((x,i)=>'<tr><td><input type="checkbox" data-id="'+esc(x.id)+'" '+(selected.has(String(x.id))?"checked":"")+'></td><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.category)+'</td><td><a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.url)+'</a></td><td><span class="badge '+(["VISITED","ACCESS ALLOWED"].includes(x.status)?"allowed":(["OPEN FAILED","BLOCKED"].includes(x.status)?"blocked":(x.status==="TESTING"?"testing":(x.status==="UNCONFIRMED"?"warning":"pending"))))+'">'+esc(x.status)+'</span></td><td>'+esc(x.detail||"")+(x.evidence?" · Title: "+esc(x.evidence.title||"N/A")+" · Final URL: "+esc(x.evidence.finalUrl||x.url)+" · Text chars: "+Number(x.evidence.pageTextLength||0):"")+(x.timestamp?" · "+new Date(x.timestamp).toLocaleString():"")+'</td></tr>').join("");
+ $("resultCount").textContent=visible.filter(x=>x.status!=="NOT TESTED").length+" tested · "+visible.length+" shown";
+ $("rows").innerHTML=visible.map((x)=>{
+  const risk=websiteRisk(x),host=(()=>{try{return new URL(x.url).hostname}catch(_){return x.url}})();
+  const vt="https://www.virustotal.com/gui/domain/"+encodeURIComponent(host),us="https://urlscan.io/search/#domain:"+encodeURIComponent(host),talos="https://talosintelligence.com/reputation_center/lookup?search="+encodeURIComponent(host);
+  const evidence=x.evidence||{},details=[x.detail||"",evidence.title?"Title: "+evidence.title:"",evidence.finalUrl?"Final URL: "+evidence.finalUrl:"",evidence.pageTextLength!=null?"Page text: "+Number(evidence.pageTextLength)+" chars":"",evidence.httpStatus?"HTTP: "+evidence.httpStatus:""].filter(Boolean).join(" · ");
+  const statusClass=["VISITED","ACCESS ALLOWED"].includes(x.status)?"allowed":(["OPEN FAILED","BLOCKED"].includes(x.status)?"blocked":(x.status==="UNCONFIRMED"?"unknown":"pending"));
+  return '<tr><td><input type="checkbox" data-id="'+esc(x.id)+'" '+(selected.has(String(x.id))?"checked":"")+'></td><td><b>'+esc(x.name||host)+'</b><div class="muted">'+esc(x.category||"Uncategorized")+'</div><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.url)+'</a><div><button type="button" class="secondary" data-report-url="'+esc(x.url)+'" style="padding:4px 7px;font-size:10px;margin-top:4px">Full report</button></div></td><td><span class="badge '+statusClass+'">'+esc(x.status)+'</span></td><td><b class="riskpill">'+risk.score+'/100 · '+risk.level+'</b><div class="muted">'+esc(risk.notes.join(", ")||"No local indicator")+'</div></td><td><span class="badge pending">NOT CHECKED</span><div class="rep-links"><a href="'+vt+'" target="_blank" rel="noopener noreferrer">VT</a><a href="'+us+'" target="_blank" rel="noopener noreferrer">urlscan</a><a href="'+talos+'" target="_blank" rel="noopener noreferrer">Talos</a></div></td><td class="cell-detail">'+esc(details||"No browser evidence yet")+'</td><td>'+esc(x.timestamp?new Date(x.timestamp).toLocaleString():"—")+'</td></tr>';
+ }).join("");
  $("rows").querySelectorAll("[data-id]").forEach(el=>el.onchange=()=>{const id=String(el.dataset.id);el.checked?selected.add(id):selected.delete(id)});
+ $("rows").querySelectorAll("[data-report-url]").forEach(el=>el.onclick=()=>{const input=$("reportUrl");if(input){input.value=el.dataset.reportUrl;$("analyzeUrlBtn")?.click();$("urlIntelligencePanel")?.scrollIntoView({behavior:"smooth",block:"nearest"})}});
  $("checkAll").checked=visible.length>0&&visible.every(x=>selected.has(String(x.id)));
  const cats=[...new Set(items.map(x=>x.category||"Custom"))].sort(),prior=$("categoryFilter").value;
  $("categoryFilter").innerHTML='<option value="">All categories</option>'+cats.map(c=>'<option>'+esc(c)+'</option>').join("");$("categoryFilter").value=prior;
- $("runStatus").textContent=running?"Opening "+(current?.name||"next URL")+" · "+queue.length+" remaining":"Ready · "+items.length+" URLs loaded · "+selected.size+" selected.";
+ $("runStatus").textContent=running?"Testing "+(current?.name||"next website")+" · "+queue.length+" remaining":"Ready · "+items.length+" websites loaded · "+selected.size+" selected.";
 }
 
 // Optional Chrome extension bridge. The website remains usable without the extension.
@@ -78,6 +91,7 @@ window.addEventListener("message",event=>{
  if(msg.source!=="ZTSA_EXTENSION")return;
  if(msg.type==="READY"){
   extensionConnected=true;extensionVersion=msg.version||"";
+  if($("extensionBadge")){$("extensionBadge").className="badge allowed";$("extensionBadge").textContent="Extension connected · v"+extensionVersion}
   $("runStatus").textContent="AISecure Extension connected v"+extensionVersion+" · syncing results…";
   startExtensionLiveSync();
  }else if(msg.type==="COMMAND_RESULT"&&msg.requestId){

@@ -6,6 +6,7 @@ on:
       - "extension/**"
       - "dashboard.html"
       - "website-audit.js"
+      - "url-report.js"
       - "dashboard.js"
       - "inventory.js"
       - "style.css"
@@ -31,6 +32,7 @@ jobs:
           node --check extension/content.js
           node --check dashboard.js
           node --check website-audit.js
+          node --check url-report.js
           node --check inventory.js
           node --check auth.js
       - name: Build extension-only package

@@ -28,6 +28,9 @@ a{color:#175cd3;text-decoration:none}.notice{background:#fffaeb;border-left:4px 
 #accessKey{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:7px;margin:10px 0}
 #keyError{min-height:20px;color:#b42318;font-size:13px}
 @media(max-width:700px){header h1{font-size:19px}th{position:static}}
+
+/* Single-page URL intelligence report */
+.report-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,.8fr);gap:14px;align-items:stretch}.report-score{border:1px solid #dce3ec;border-radius:12px;padding:18px;background:linear-gradient(135deg,#f8fbff,#eef4ff);display:flex;align-items:center;gap:18px}.score-ring{width:112px;height:112px;flex:0 0 112px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#16a36a var(--score,0%),#e2e8f0 0);position:relative}.score-ring:before{content:"";position:absolute;inset:9px;background:#fff;border-radius:50%}.score-ring strong{position:relative;font-size:28px;color:#172b4d}.report-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.report-kpi{padding:12px;border:1px solid #e5eaf0;border-radius:9px;background:#fff}.report-kpi b{display:block;font-size:16px;margin-bottom:4px}.report-kpi span{font-size:12px;color:#667085}.report-findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px;margin-top:12px}.report-finding{border:1px solid #e5eaf0;border-left:4px solid #64748b;border-radius:8px;padding:11px;background:#fff}.report-finding.warn{border-left-color:#d97706}.report-finding.bad{border-left-color:#dc2626}.report-finding.good{border-left-color:#16a36a}.report-finding b{display:block;margin-bottom:4px}.provider-links{display:flex;gap:8px;flex-wrap:wrap}.provider-links a{border:1px solid #cbd5e1;border-radius:7px;padding:8px 10px;background:#f8fafc;font-size:12px;font-weight:600}.report-muted{font-size:12px;color:#667085;line-height:1.5}.report-input{display:flex;gap:8px;flex-wrap:wrap}.report-input input{flex:1;min-width:220px;padding:11px;border:1px solid #cbd5e1;border-radius:7px}@media(max-width:700px){.report-hero{grid-template-columns:1fr}.report-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body>
 <div id="keyGate" role="dialog" aria-modal="true" aria-labelledby="keyTitle"
@@ -62,6 +65,12 @@ a{color:#175cd3;text-decoration:none}.notice{background:#fffaeb;border-left:4px 
 <button class="secondary" id="reset">Reset results</button>
 <button class="secondary" id="export">Export results CSV</button><button class="secondary" id="exportJson">Export JSON</button>
 </div>
+</section>
+
+<section class="panel" id="urlIntelligencePanel">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap"><div><h2 style="margin:0 0 5px">URL Security Intelligence Report</h2><p class="muted" style="margin:0">Single-page assessment · URL risk indicators · browser test evidence · reputation-source shortcuts</p></div><span class="badge pending" id="reportStatus">Waiting for URL</span></div>
+  <div class="report-input" style="margin-top:14px"><input id="reportUrl" type="url" placeholder="Enter URL, e.g. https://example.com"><button id="analyzeUrlBtn" type="button">Generate URL report</button></div>
+  <div id="urlReportOutput" style="margin-top:14px" aria-live="polite"><p class="report-muted">Enter a URL to generate a preliminary local risk assessment. Live third-party reputation will be marked separately and will not be guessed.</p></div>
 </section>
 <section class="panel">
 <h3 style="margin:0 0 10px">URL Troubleshooting</h3>
